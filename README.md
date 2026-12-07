@@ -1,75 +1,226 @@
+<div align="center">
+
+<img src="docs/hero.png" alt="Jarvis orb" width="720">
+
 # Jarvis for Claude
 
-A J.A.R.V.I.S.-style assistant layer for the **Claude desktop app** on macOS:
+**A holographic voice assistant for the Claude desktop app on macOS.**
 
-- **3D holographic orb** in the corner of the screen. It glows while Claude works, changes colour by state, and turns yellow and types out Claude's reply. You can drag it to spin it, ⌥-drag it to move it, scroll to resize it and double-click to reset it.
-- **⌘J voice**: speak a command. It is transcribed on-device and sent to Claude without opening the window.
-- **⌘T text box**: type to Claude from anywhere.
-- **Spoken replies** with the Kokoro neural voice, which runs fully offline, plus an optional "Jarvis" effects layer.
-- **/killswitch** stops Claude's running task and shuts the orb, voice and hotkeys down until **/launch**.
-- An optional **J.A.R.V.I.S. personality** for Claude.
+Talk to Claude with ⌘J, type to it with ⌘T, and hear it answer. A 3D orb in the corner of your screen shows what Claude is doing.
 
-Requirements: macOS 13 or later, the Claude desktop app, and Apple Command Line Tools (the installer offers them).
+![macOS](https://img.shields.io/badge/macOS-13%2B-black?logo=apple)
+![Swift](https://img.shields.io/badge/Swift-SceneKit-orange?logo=swift)
+![Voice](https://img.shields.io/badge/voice-offline%20Kokoro-00bcd4)
+![Claude](https://img.shields.io/badge/works%20with-Claude%20desktop-d97757)
 
-## Install
+[Features](#-features) · [Install](#-install) · [Permissions](#-permissions) · [Usage](#-usage) · [Customize](#-customize) · [Troubleshooting](#-troubleshooting) · [Uninstall](#-uninstall)
+
+</div>
+
+---
+
+## ✨ Features
+
+| | |
+|---|---|
+| 🔵 **3D holographic orb** | A SceneKit energy sphere with orbit rings and plasma veins. Its colour changes with Claude's state: working, using tools, waiting for you, or replying. |
+| 🖐️ **Grab it** | Drag to spin it in 3D. ⌥-drag to move it anywhere. Scroll or pinch to resize it. Double-click to reset it. |
+| 🎙️ **⌘J voice commands** | Press ⌘J and speak. Speech is transcribed on your Mac and sent to Claude automatically. You don't need to open the window. |
+| ⌨️ **⌘T quick text** | A floating text box that sends straight to Claude from any app. |
+| 💬 **Reply panel** | The orb turns yellow and types out Claude's answer. The answer stays until your next message. |
+| 🗣️ **Natural voice** | [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) neural text-to-speech, 100% offline. Speech starts in about 0.3 s, with an optional "AI" voice effect. |
+| 🛑 **Killswitch** | `/killswitch` stops Claude's running task and shuts everything down. `/launch` brings it back. |
+| 🎩 **J.A.R.V.I.S. persona** | Optional. Claude answers calmly, concisely, with dry wit, and calls you "sir". |
+
+---
+
+## 📋 Requirements
+
+- A Mac running **macOS 13 Ventura or newer**. Apple Silicon or Intel.
+- The **Claude desktop app** ([claude.ai/download](https://claude.ai/download)), signed in.
+- **Apple Command Line Tools.** The installer offers to install them if they're missing.
+- About **600 MB** free for the neural voice. This is optional: use `--no-voice` to skip it.
+
+---
+
+## 🚀 Install
+
+### Option A: let Claude install it (easiest)
+
+1. Open the **Claude desktop app** and go to the **Code** tab.
+2. Paste this repository's link and say:
+   > **install this**
+3. Claude checks your Mac and asks you two quick questions. It then installs everything and walks you through the permissions.
+
+   Or copy the ready-made prompt in **[PROMPT.md](PROMPT.md)**. It spells out every step for Claude.
+
+### Option B: Terminal
 
 ```bash
-git clone <this repo URL> jarvis-kit
+git clone <this-repo-url> jarvis-kit
 cd jarvis-kit
 ./install.sh
 ```
 
-Options:
+The installer then:
+1. checks for Apple's build tools,
+2. copies Jarvis to `~/.claude/orb`,
+3. downloads the Kokoro voice and checks it against a known checksum,
+4. adds Jarvis's hooks to `~/.claude/settings.json` (your settings are **backed up first** and your own hooks are kept),
+5. asks whether you want the J.A.R.V.I.S. personality,
+6. builds and starts the orb.
 
-- `--no-voice` uses the built-in Mac voice and skips the 480 MB voice download.
-- `--no-persona` skips the personality block.
-- `--yes` answers yes to every question without asking.
+**Installer options**
 
-Then grant **Microphone**, **Speech Recognition** and **Accessibility** to *Claude Orb*. The installer tells you where. After that, restart the Claude app once.
-
-### Or let Claude install it
-
-Paste this repository's link into Claude Code (the Code tab of the Claude desktop app) and say **"install this"**. Claude follows [INSTALL_WITH_CLAUDE.md](INSTALL_WITH_CLAUDE.md).
-
-## Use
-
-| Key / command | Does |
+| Flag | What it does |
 |---|---|
-| ⌘J | Talk. It sends after 1.2 s of silence. |
-| ⌘T | Type a message. Enter sends it. |
-| Esc | Cancel listening. |
-| `/killswitch` | Stops the current task and shuts Jarvis down. |
-| `/launch` | Brings Jarvis back. |
+| `--no-voice` | Skip the 480 MB neural voice and use the built-in Mac voice |
+| `--no-persona` | Don't add the J.A.R.V.I.S. personality |
+| `--no-launch` | Install without starting the orb |
+| `--yes` | Answer yes to every question |
 
-Voice settings are in `~/.claude/orb/voice.conf`:
+---
 
-- `kokoro_voice`: `am_michael`, `bm_george`, `bm_lewis`, `bm_daniel`…
-- `speak`: `voice-only` or `always`
-- `pitch`, `room`, `kokoro_effects`
+## 🔐 Permissions
 
-Rebuild after editing the Swift sources:
+macOS asks for these once. Everything stays on your Mac.
+
+1. **Accessibility** lets Jarvis type into Claude and press Send for you.
+   1. Open **System Settings → Privacy & Security → Accessibility**.
+   2. Click **+**, then press **⌘⇧G** and enter `~/.claude/orb/ClaudeOrb.app`.
+   3. Switch **Claude Orb** on.
+2. **Microphone** and **Speech Recognition** pop up the first time you press **⌘J**. Click **Allow** on both.
+3. **Restart the Claude app** once, so it loads the new hooks.
+
+> ✅ **Test it:** press **⌘T**, type `hello`, and press **Enter**. The orb should glow, and then Claude's reply appears on it.
+
+---
+
+## 🎮 Usage
+
+| Shortcut | Action |
+|---|---|
+| **⌘J** | Start talking. It sends after 1.2 s of silence. |
+| **⌘T** | Open the text box. **Enter** sends, **Esc** closes. |
+| **Esc** | Cancel listening |
+| `/killswitch` | Stop Claude's current task and shut Jarvis down |
+| `/launch` | Bring Jarvis back online |
+
+You can also say **"kill switch"** after ⌘J.
+
+**Orb colours**
+
+| Colour | Meaning |
+|---|---|
+| 🔵 Cyan | Working |
+| 🟢 Green | Listening to you (⌘J) |
+| 🟠 Amber | Controlling the computer |
+| 🟣 Purple | Waiting for you (a permission or a question) |
+| 🟡 Yellow | Showing a reply |
+
+**Orb controls:** drag to spin · ⌥-drag or drag the label to move · scroll or pinch to resize · double-click to reset.
+
+---
+
+## 🎛️ Customize
+
+Edit `~/.claude/orb/voice.conf`. Changes apply on the next reply.
+
+```ini
+speak=voice-only        # voice-only = speak only after ⌘J · always = speak every reply
+engine=kokoro           # kokoro (neural) or local (Mac voice)
+kokoro_voice=am_michael # also: am_fenrir, am_puck, bm_george, bm_lewis, bm_daniel, bm_fable
+kokoro_speed=1.05
+kokoro_effects=on       # the "AI" edge on the voice
+pitch=-320              # lower = deeper (in cents)
+room=4                  # echo amount, 0-100
+```
+
+To turn speech off without uninstalling, run `touch ~/.claude/orb/voice-off`. Delete that file to turn speech back on.
+
+If you change the Swift source in `~/.claude/orb/src`, rebuild with:
 
 ```bash
 ~/.claude/orb/build.sh
 ```
 
-## Uninstall
+---
+
+## 🧰 Troubleshooting
+
+<details>
+<summary><b>⌘J / ⌘T messages don't send</b></summary>
+
+- Check that **Claude Orb** is switched on under **Accessibility**. If it is already on, remove it and add it again; rebuilding re-signs the app.
+- The Claude app must be running. It can be in the background or on another desktop.
+- If Claude is busy, the orb shows **CLAUDE BUSY – WILL SEND NEXT** and sends once Claude finishes.
+- If sending fails, your message is kept on the clipboard so you can paste it yourself.
+
+</details>
+
+<details>
+<summary><b>The orb never appears</b></summary>
+
+- Run `pgrep -x ClaudeOrb`. If nothing prints, run `open ~/.claude/orb/ClaudeOrb.app`.
+- Check that the killswitch isn't on: send `/launch`.
+- Restart the Claude app so the hooks load.
+
+</details>
+
+<details>
+<summary><b>No voice</b></summary>
+
+- Voice replies only follow ⌘J commands by default. Set `speak=always` to hear every reply.
+- Make sure `~/.claude/orb/voice-off` doesn't exist.
+- If Kokoro failed to install, set `engine=local` to use the Mac voice, or re-run `./install.sh`.
+
+</details>
+
+<details>
+<summary><b>Build error: "SDK is not supported by the compiler"</b></summary>
+
+`build.sh` picks a compatible SDK automatically. If it still fails, update the tools by running:
+
+```bash
+softwareupdate --list
+```
+
+and install **Command Line Tools**.
+
+</details>
+
+---
+
+## 🗑️ Uninstall
 
 ```bash
 ./uninstall.sh
 ```
 
-This removes the hooks, the commands, the personality block and `~/.claude/orb`. A backup of your `settings.json` is kept.
+This removes the orb, the hooks, the slash commands and the persona block. Your `settings.json` backups are kept.
 
-## How it works
+---
 
-- `ClaudeOrb.app` is written in Swift with AppKit and SceneKit. It draws the orb, registers the hotkeys, and uses macOS Accessibility to put your message into the Claude app's prompt box and press Send.
-- Claude Code **hooks** in `~/.claude/settings.json` write the orb state, speak replies (`speak.py`) and enforce the killswitch (`killhook.py`).
-- Kokoro runs as a warm local server (`kokoro/kserver.py`), so speech starts in about 0.3 s.
+## ⚙️ How it works
 
-## Credits
+```
+ ⌘J / ⌘T ──► ClaudeOrb.app ──(Accessibility)──► Claude desktop app
+                  ▲                                     │
+                  │ state file                          │ Claude Code hooks
+                  └──── orb.sh ◄── settings.json ◄──────┘
+                                       │
+                                       └─► speak.py ──► Kokoro server ──► 🔊
+```
 
-- Voice: [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache-2.0)
-- [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx) (MIT)
+- **`ClaudeOrb.app`** (Swift, AppKit and SceneKit) draws the orb, handles the hotkeys and on-device speech recognition, and puts your message into Claude's prompt box.
+- **Hooks** tell the orb what Claude is doing, read replies aloud, and enforce the killswitch.
+- **`kokoro/kserver.py`** keeps the voice model warm and streams speech one sentence at a time.
 
-See NOTICE.
+---
+
+## 📄 Credits
+
+- Voice model: [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) by hexgrad (Apache-2.0)
+- [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx) by thewh1teagle (MIT)
+
+See [NOTICE](NOTICE). This is an independent project, not affiliated with Anthropic or Marvel.
