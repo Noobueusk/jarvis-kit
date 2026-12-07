@@ -239,3 +239,7 @@ This removes the orb, the hooks, the slash commands and the persona block. Your 
 - [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx) by thewh1teagle (MIT)
 
 See [NOTICE](NOTICE). This is an independent project, not affiliated with Anthropic or Marvel.
+
+## 📄 License
+
+MIT, see [LICENSE](LICENSE). Third-party parts that the installer downloads keep their own licences; see [NOTICE](NOTICE).
