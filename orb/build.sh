@@ -18,9 +18,9 @@ echo "Using SDK: $SDK"
 mkdir -p ClaudeOrb.app/Contents/MacOS bin
 cp src/Info.plist ClaudeOrb.app/Contents/Info.plist
 swiftc -O -sdk "$SDK" src/main.swift src/listen.swift src/axdump.swift src/axwindows.swift src/textbox.swift \
-  src/reply.swift src/hud.swift src/orb3d.swift -o ClaudeOrb.app/Contents/MacOS/ClaudeOrb \
+  src/reply.swift src/hud.swift src/fullhud.swift src/menubar.swift src/orb3d.swift -o ClaudeOrb.app/Contents/MacOS/ClaudeOrb \
   -framework Cocoa -framework QuartzCore -framework Carbon -framework Speech -framework AVFoundation \
-  -framework SceneKit -framework Metal
+  -framework SceneKit -framework Metal -framework WebKit
 swiftc -O -sdk "$SDK" src/jvoice.swift -o bin/jvoice
 if security find-identity -v -p codesigning 2>/dev/null | grep -q "Claude Orb Signing"; then
   codesign --force --deep -s "Claude Orb Signing" ClaudeOrb.app

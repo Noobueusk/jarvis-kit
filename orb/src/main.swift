@@ -412,11 +412,14 @@ final class App: NSObject, NSApplicationDelegate {
     let size = NSSize(width: 240, height: 248)
     var win: NSWindow!, haloParts: [NSWindow] = [], orb: Orb3DView!, label: NSTextField!, dot: NSView!
     var state: OrbState = .idle
+    var orbShown = false
     var mouseTimer: Timer?
     var override: OrbState?
     var listener: Listener!
     var textBox: TextBox!
     var replyBox: ReplyBox!
+    let fullHUD = FullHUD()
+    var orbMenu: OrbMenu?
     var replyActive = false
     var flashWork: DispatchWorkItem?
 
@@ -432,8 +435,9 @@ final class App: NSObject, NSApplicationDelegate {
         flashWork?.cancel()
         override = .listening; poll()
         setLabel(text, OrbState.listening.color)
+        fullHUD.listening(text)
     }
-    func endListening() { override = nil; poll() }
+    func endListening() { override = nil; poll(); fullHUD.listening(nil) }
     func flash(_ msg: String) {
         override = .waiting; poll(); setLabel(msg, OrbState.waiting.color)
         flashWork?.cancel()
@@ -446,11 +450,28 @@ final class App: NSObject, NSApplicationDelegate {
         if FileManager.default.fileExists(atPath: killedURL.path) { NSApp.terminate(nil); return }
         listener = Listener(app: self)
         listener.install()
+        // keep the Jarvis Discord bot running (only if it has been set up)
+        let runBot = {
+            let p = Process(); p.executableURL = URL(fileURLWithPath: "/bin/sh")
+            p.arguments = [FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".claude/orb/discord/run.sh").path]
+            try? p.run()
+        }
+        runBot()
+        Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { _ in runBot() }
         textBox = TextBox(app: self)
         replyBox = ReplyBox(app: self)
         win = overlayWindow(NSRect(origin: .zero, size: size))
         orb = Orb3DView(frame: NSRect(origin: .zero, size: size))
         win.contentView = orb
+        orbMenu = OrbMenu(app: self)
+        orb.onDoubleClick = { [weak self] in self?.fullHUD.toggle() }
+        fullHUD.onSend = { [weak self] t in
+            let l = t.lowercased().trimmingCharacters(in: .whitespaces)
+            if l == "/killswitch" { self?.listener.engageKillswitch() }
+            else if ["/remove reply", "/remove-reply", "/hide reply"].contains(l) { self?.replyBox.close() }
+            else { self?.listener.send(t, spoken: false) }
+        }
+        fullHUD.onMic = { [weak self] in self?.listener.pressed(1) }
         orb.onMoved = { o in try? "\(Int(o.x)) \(Int(o.y))".write(to: posURL, atomically: true, encoding: .utf8) }
         // only grab the mouse while it is over the orb itself, so the corner stays click-through
         Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak self] _ in
@@ -540,24 +561,28 @@ final class App: NSObject, NSApplicationDelegate {
     func poll() {
         let base = readState()
         let s = override ?? ((base == .idle && replyActive) ? .replying : base)
-        guard s != state else { return }
-        state = s
-        if s != .idle {
+        // orb-always: keep the orb on screen even when Claude is idle
+        let od = stateURL.deletingLastPathComponent()
+        let show = !FileManager.default.fileExists(atPath: od.appendingPathComponent("orb-hidden").path)   // menu bar: Hide Orb
+            && (s != .idle || FileManager.default.fileExists(atPath: od.appendingPathComponent("orb-always").path))
+        guard s != state || show != orbShown else { return }
+        state = s; orbShown = show
+        if show {
             orb.apply(s)
             let col = s.color
-            setLabel(s.label, col)
+            setLabel(s.label.isEmpty ? "STANDING BY" : s.label, col)
             dot.layer?.backgroundColor = col.cgColor
             pillView.layer?.borderColor = col.withAlphaComponent(0.45).cgColor
             position()
         }
         // fully remove hidden windows (an alpha-0 window still sits on screen and blocks clicks)
-        orb.scnView.isPlaying = s != .idle; orb.scnView.rendersContinuously = s != .idle   // no 3D rendering while hidden
-        if s != .idle { let wasHidden = !win.isVisible || win.alphaValue < 0.05; win.orderFrontRegardless(); if wasHidden { orb.boot() } }
+        orb.scnView.isPlaying = show; orb.scnView.rendersContinuously = show   // no 3D rendering while hidden
+        if show { let wasHidden = !win.isVisible || win.alphaValue < 0.05; win.orderFrontRegardless(); if wasHidden { orb.boot() } }
         NSAnimationContext.runAnimationGroup({ ctx in
             ctx.duration = 0.5
-            win.animator().alphaValue = s == .idle ? 0 : 1
+            win.animator().alphaValue = show ? 1 : 0
         }, completionHandler: { [weak self] in
-            guard let self = self, self.state == .idle else { return }
+            guard let self = self, !self.orbShown else { return }
             self.win.orderOut(nil)
         })
         if s == .computer { startHalo() } else { stopHalo() }

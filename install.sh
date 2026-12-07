@@ -5,12 +5,13 @@
 #   ./install.sh --no-voice    skip the Kokoro neural voice (~480 MB); uses the built-in Mac voice
 #   ./install.sh --no-persona  don't add the Jarvis personality to ~/.claude/CLAUDE.md
 #   ./install.sh --no-launch   install but don't start the orb
+#   ./install.sh --discord     also set up the optional Discord bot (chat, voice messages, voice calls)
 set -e
 KIT="$(cd "$(dirname "$0")" && pwd)"
 D="$HOME/.claude/orb"
-YES=0; VOICE=1; PERSONA=ask; LAUNCH=1
+YES=0; VOICE=1; PERSONA=ask; LAUNCH=1; DISCORD=0
 for a in "$@"; do case "$a" in
-  --yes|-y) YES=1 ;; --no-voice) VOICE=0 ;; --no-persona) PERSONA=0 ;; --no-launch) LAUNCH=0 ;;
+  --yes|-y) YES=1 ;; --no-voice) VOICE=0 ;; --no-persona) PERSONA=0 ;; --no-launch) LAUNCH=0 ;; --discord) DISCORD=1 ;;
   *) echo "unknown option $a"; exit 1 ;; esac; done
 say_step() { printf '\n\033[1;36m▸ %s\033[0m\n' "$1"; }
 ask() { [ $YES = 1 ] && return 0; read -r -p "$1 [Y/n] " r; [ -z "$r" ] || [ "$r" = y ] || [ "$r" = Y ]; }
@@ -26,9 +27,11 @@ fi
 
 say_step "Installing files to $D"
 pgrep -x ClaudeOrb >/dev/null && pkill -x ClaudeOrb || true
-mkdir -p "$D/src" "$D/bin" "$D/kokoro" "$HOME/.claude/commands"
+mkdir -p "$D/src" "$D/bin" "$D/kokoro" "$D/hud" "$D/discord" "$HOME/.claude/commands"
 cp "$KIT"/orb/src/* "$D/src/"
-for f in build.sh orb.sh killswitch.sh killhook.py speak.py turn.py kokorosay.py fishsay.py; do cp "$KIT/orb/$f" "$D/"; done
+for f in build.sh orb.sh killswitch.sh killhook.py speak.py turn.py kokorosay.py fishsay.py textme.sh discordme.sh; do cp "$KIT/orb/$f" "$D/"; done
+cp "$KIT"/orb/hud/* "$D/hud/"
+cp "$KIT"/orb/discord/*.py "$KIT"/orb/discord/*.sh "$D/discord/"; chmod +x "$D"/discord/*.sh
 cp "$KIT"/orb/kokoro/*.py "$D/kokoro/"
 [ -f "$D/voice.conf" ] && echo "Keeping your existing voice.conf" || cp "$KIT/orb/voice.conf" "$D/"
 chmod +x "$D"/*.sh "$D"/*.py
@@ -49,20 +52,33 @@ if [ $VOICE = 1 ]; then
     echo "Voice model download failed its checksum; removing it. Re-run ./install.sh to retry."; rm -f "$K"/*.onnx "$K"/voices-v1.0.bin; VOICE=0
   fi
 fi
-if [ $VOICE = 1 ]; then
-  UV=$(command -v uv || true)
+get_uv() {
+  K="$D/kokoro"; UV=$(command -v uv || true)
+  [ -z "$UV" ] && [ -x "$K/uv/uv" ] && UV="$K/uv/uv"
   if [ -z "$UV" ]; then
     echo "Fetching uv (Python manager) into $K/uv — your PATH and shell files are not changed."
     curl -LsSf https://astral.sh/uv/install.sh | env UV_INSTALL_DIR="$K/uv" UV_NO_MODIFY_PATH=1 sh >/dev/null
     UV="$K/uv/uv"
   fi
   export UV_PYTHON_INSTALL_DIR="$K/py"
+}
+if [ $VOICE = 1 ]; then
+  get_uv
   [ -x "$K/venv/bin/python" ] || "$UV" venv --python 3.12 "$K/venv"
   "$UV" pip install --python "$K/venv/bin/python" "kokoro-onnx==0.6.1" soundfile
   sed -i '' 's/^engine=.*/engine=kokoro/' "$D/voice.conf"
 else
   sed -i '' 's/^engine=.*/engine=local/' "$D/voice.conf"
   echo "Using the built-in Mac voice (set engine=kokoro in $D/voice.conf after installing the voice)."
+fi
+
+if [ $DISCORD = 1 ]; then
+  say_step "Setting up the Discord bot (optional)"
+  get_uv
+  [ -x "$D/discord/venv/bin/python" ] || "$UV" venv --python 3.12 "$D/discord/venv"
+  "$UV" pip install --python "$D/discord/venv/bin/python" "discord.py[voice]==2.7.1" "davey==0.1.7" \
+    "discord-ext-voice-recv==0.5.2a179" "av>=14" "imageio-ffmpeg>=0.5" aiohttp
+  echo "Bot installed. Next: follow docs/DISCORD.md to create your bot and save its token with $D/discord/save-token.sh"
 fi
 
 say_step "Connecting Jarvis to Claude Code (hooks in ~/.claude/settings.json; a backup is made)"

@@ -9,10 +9,12 @@ Please:
 1. Check that I'm on macOS 13 or newer and that the Claude desktop app is in /Applications.
    If Apple's Command Line Tools are missing, start their installer and wait for me to finish it.
 2. Clone the repo into ~/jarvis-kit and read INSTALL_WITH_CLAUDE.md and README.md before running anything.
-3. Ask me two questions first:
+3. Ask me three questions first:
    - Do I want the Kokoro neural voice (a ~480 MB offline download), or the built-in Mac voice?
    - Do I want the J.A.R.V.I.S. personality added to my ~/.claude/CLAUDE.md?
-4. Run ./install.sh --yes with the matching flags (--no-voice / --no-persona). Run it in the background,
+   - Do I want the optional Discord bot, so I can chat with Jarvis from my phone? (If yes, add --discord
+     and then walk me through docs/DISCORD.md. I'll paste the bot token myself; never ask me for it.)
+4. Run ./install.sh --yes with the matching flags (--no-voice / --no-persona / --discord). Run it in the background,
    because the download can take a few minutes. Tell me when it's done.
 5. Walk me step by step through the macOS permissions for "Claude Orb": Accessibility, then Microphone and
    Speech Recognition on my first ⌘J. I'll click the buttons myself.

@@ -47,6 +47,7 @@ final class Listener {
             AXUIElementCopyAttributeValue(root, "AXFocusedWindow" as CFString, &v)
         }
         Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { _ in poke() }
+        Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in self?.checkDiscordInbox(); self?.checkDiscordVoice() }
         // right after the Mac wakes (lid opened), wake Claude's accessibility too
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { _ in
             poke()
@@ -140,12 +141,71 @@ final class Listener {
         if !text.isEmpty { send(text) }
     }
 
-    func send(_ text: String, spoken: Bool = true) {
+    /// Discord bridge: the Jarvis bot drops messages from the owner into ~/.claude/orb/discord-inbox/.
+    /// One at a time: the next one goes only after the previous message reached Claude.
+    func checkDiscordInbox() {
+        let fm = FileManager.default, home = fm.homeDirectoryForCurrentUser
+        let dir = home.appendingPathComponent(".claude/orb/discord-inbox")
+        guard !fm.fileExists(atPath: home.appendingPathComponent(".claude/orb/killed").path),
+              let first = (try? fm.contentsOfDirectory(atPath: dir.path))?.filter({ $0.hasSuffix(".txt") }).sorted().first
+        else { return }
+        let pending = home.appendingPathComponent(".claude/orb/voice-pending")
+        if let m = (try? fm.attributesOfItem(atPath: pending.path))?[.modificationDate] as? Date,
+           Date().timeIntervalSince(m) < 320 { return }          // previous message still on its way
+        let url = dir.appendingPathComponent(first)
+        let text = ((try? String(contentsOf: url, encoding: .utf8)) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        try? fm.removeItem(at: url)
+        guard !text.isEmpty else { return }
+        log("discord inbox -> Claude: \(first)")
+        let voice = first.hasSuffix(".voice.txt")
+        send((voice ? "[via Discord voice message] " : "[via Discord] ") + text, spoken: false,
+             marker: voice ? "\u{1}discord-voice" : "\u{1}discord")
+    }
+
+    /// Discord voice messages: the bot converts them to WAV in ~/.claude/orb/discord-voice-in/;
+    /// the orb (which has Speech Recognition permission) transcribes them into the Discord inbox.
+    var transcribing = false
+    func checkDiscordVoice() {
+        guard !transcribing else { return }
+        let fm = FileManager.default, home = fm.homeDirectoryForCurrentUser
+        let dir = home.appendingPathComponent(".claude/orb/discord-voice-in")
+        guard let first = (try? fm.contentsOfDirectory(atPath: dir.path))?.filter({ $0.hasSuffix(".wav") }).sorted().first,
+              let rec = recognizer, rec.isAvailable else { return }
+        let url = dir.appendingPathComponent(first)
+        transcribing = true
+        let req = SFSpeechURLRecognitionRequest(url: url)
+        req.shouldReportPartialResults = false
+        if rec.supportsOnDeviceRecognition { req.requiresOnDeviceRecognition = true }
+        var finished = false
+        func finish(_ text: String?) {
+            if finished { return }; finished = true
+            try? fm.removeItem(at: url)
+            let stamp = (first as NSString).deletingPathExtension
+            self.log("transcribed \(first): \(text?.count ?? -1) chars")
+            if let t = text?.trimmingCharacters(in: .whitespacesAndNewlines), !t.isEmpty {
+                let out = home.appendingPathComponent(".claude/orb/discord-inbox/\(stamp).voice.txt")
+                try? t.write(to: out, atomically: true, encoding: .utf8)
+            } else {
+                let out = home.appendingPathComponent(".claude/orb/discord-outbox/reply-\(stamp).txt")
+                try? "I couldn't make out that voice message, sir. Could you try again?".write(to: out, atomically: true, encoding: .utf8)
+            }
+            transcribing = false
+        }
+        rec.recognitionTask(with: req) { result, error in
+            DispatchQueue.main.async {
+                if let r = result, r.isFinal { finish(r.bestTranscription.formattedString) }
+                else if let e = error { self.log("recognition error: \(e.localizedDescription)"); finish(result?.bestTranscription.formattedString) }
+            }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 60) { finish(nil) }   // never get stuck
+    }
+
+    func send(_ text: String, spoken: Bool = true, marker: String = "\u{1}typed") {
         // tag this message as spoken so Claude answers it out loud;
         // the UserPromptSubmit hook deletes the tag when the message arrives
         let tag = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".claude/orb/voice-pending")
         // typed messages get a marker so turn.py won't treat them as a voice turn
-        try? (spoken ? text : "\u{1}typed").write(to: tag, atomically: true, encoding: .utf8)
+        try? (spoken ? text : marker).write(to: tag, atomically: true, encoding: .utf8)
         let pb = NSPasteboard.general
         let old = pb.string(forType: .string)
         pb.clearContents(); pb.setString(text, forType: .string)

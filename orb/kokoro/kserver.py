@@ -104,7 +104,21 @@ threading.Thread(target=idle_watch, daemon=True).start()
 
 # Kokoro renders ~4x slower off the main thread on macOS, so the socket is served
 # from a helper thread and all rendering happens here on the main thread.
-render_q: "queue.Queue[tuple[int, dict]]" = queue.Queue()
+render_q: "queue.Queue[tuple]" = queue.Queue()
+
+def render_file(req, conn):
+    """{"render_to": path, "text": ...}: write the whole reply to a WAV (for Discord), no playback."""
+    try:
+        samples, rate = kok.create(req["text"], voice=req.get("voice", "am_michael"),
+                                   speed=float(req.get("speed", 1.0)), lang="en-gb")
+        sf.write(req["render_to"], samples, rate)
+        conn.sendall(b"done")
+    except Exception as e:
+        log("render_to error: %s" % e)
+        try: conn.sendall(b"error")
+        except OSError: pass
+    finally:
+        conn.close()
 
 def serve():
   global last_used
@@ -125,19 +139,26 @@ def serve():
               if data.rstrip().endswith(b"}"): break
           req = json.loads(data or b"{}")
           last_used = time.time()
+          if req.get("render_to") and req.get("text"):
+              render_q.put((None, req, conn)); conn = None   # main thread answers when the file is ready
+              continue
           stop_playback()
           if req.get("text"):
-              render_q.put((gen, req))
+              render_q.put((gen, req, None))
           conn.sendall(b"ok")
       except Exception as e:
           log("request error: %s" % e)
       finally:
-          conn.close()
+          if conn: conn.close()
 
 threading.Thread(target=serve, daemon=True).start()
 while True:
-    g, req = render_q.get()
-    while not render_q.empty():          # only the newest request matters
-        g, req = render_q.get()
+    g, req, conn = render_q.get()
+    if conn is not None:
+        render_file(req, conn); continue
+    while not render_q.empty():          # only the newest spoken request matters
+        nxt = render_q.get()
+        if nxt[2] is not None: render_file(nxt[1], nxt[2])
+        else: g, req, conn = nxt
     if g == gen:
         render(g, req)

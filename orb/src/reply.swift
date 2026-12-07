@@ -77,6 +77,10 @@ final class ReplyBox: NSObject {
 
     /// called from the app's 0.25 s poll
     func check() {
+        let hide = replyURL.deletingLastPathComponent().appendingPathComponent("hide-reply")
+        if FileManager.default.fileExists(atPath: hide.path) {      // "/remove reply"
+            try? FileManager.default.removeItem(at: hide); close()
+        }
         guard let m = mtime(), m != lastSeen else { return }
         lastSeen = m
         guard let t = try? String(contentsOf: replyURL, encoding: .utf8),

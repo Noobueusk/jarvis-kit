@@ -60,10 +60,28 @@ text = data.get("last_assistant_message") or ""
 if not isinstance(text, str) or not text.strip():
     text = final_reply_from_transcript(data.get("transcript_path", ""))
 # show the reply on the orb when the message was sent from the orb (⌘J / ⌘T)
+# reply to a Discord message: hand it to the bot's outbox (it DMs the owner)
+dturn = os.path.join(D, "discord-turn")
+if os.path.exists(dturn):
+    os.remove(dturn)
+    if text.strip():
+        import time as _t
+        ob = os.path.join(D, "discord-outbox"); os.makedirs(ob, exist_ok=True)
+        tmp = os.path.join(ob, ".tmp")
+        open(tmp, "w", encoding="utf-8").write(text.strip())
+        dv = os.path.join(D, "discord-voice-turn")
+        ext = ".voice.txt" if os.path.exists(dv) else ".txt"
+        if os.path.exists(dv): os.remove(dv)
+        os.replace(tmp, os.path.join(ob, "reply-%d%s" % (_t.time() * 1000, ext)))
+
 # (show=always in voice.conf: show every reply on the orb, wherever it was sent from)
 orbturn = os.path.join(D, "orb-turn")
 from_orb = os.path.exists(orbturn)
 if from_orb: os.remove(orbturn)
+if text.strip():                                     # the full-screen HUD shows every reply
+    _h = os.path.join(D, "hud-reply.tmp")
+    open(_h, "w", encoding="utf-8").write(text.strip()[:4000])
+    os.replace(_h, os.path.join(D, "hud-reply.txt"))
 if from_orb or conf.get("show", "orb-only") == "always":
     if text.strip():
         r = re.sub(r"```[a-z]*\n?", "", text)

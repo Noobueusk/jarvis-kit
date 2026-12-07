@@ -20,7 +20,8 @@ final class Orb3DView: NSView {
     var lastDrag = CGPoint.zero, dragTime = Date()
     var movingWindow = false, grabOffset = CGPoint.zero
     var inertia: Timer?
-    var onMoved: ((NSPoint) -> Void)?      // window moved by the user: remember where
+    var onMoved: ((NSPoint) -> Void)?
+    var onDoubleClick: (() -> Void)?       // double-click: open the full-screen HUD      // window moved by the user: remember where
 
     override init(frame: NSRect) {
         sphereArea = NSRect(x: 0, y: 30, width: frame.width, height: frame.height - 30)
@@ -254,7 +255,10 @@ final class Orb3DView: NSView {
     }
     override func mouseDown(with e: NSEvent) {
         inertia?.invalidate(); spinVel = .zero
-        if e.clickCount == 2 {                       // reset view
+        if e.clickCount == 2 && !e.modifierFlags.contains(.option), let open = onDoubleClick {
+            open(); return                           // double-click: full-screen HUD
+        }
+        if e.clickCount == 2 {                       // ⌥-double-click: reset view
             SCNTransaction.begin(); SCNTransaction.animationDuration = 0.5
             world.simdOrientation = simd_quatf(angle: 0, axis: SIMD3(0, 1, 0)); zoom = 1
             world.scale = SCNVector3(1, 1, 1)

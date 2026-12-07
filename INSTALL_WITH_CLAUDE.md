@@ -7,12 +7,13 @@ You are installing the Jarvis kit from this repository on the user's Mac. Follow
    - Confirm the Claude desktop app is at `/Applications/Claude.app`.
    - If `xcrun --show-sdk-path` fails, run `xcode-select --install`. Ask the user to finish Apple's installer dialog, then continue.
 2. **Clone the repo** if it isn't local yet, into a folder the user chooses (default `~/jarvis-kit`).
-3. **Ask the user two questions** before installing:
+3. **Ask the user three questions** before installing:
    - Do they want the Kokoro neural voice? It is a ~480 MB download; otherwise the Mac voice is used.
    - Do they want the J.A.R.V.I.S. personality added to `~/.claude/CLAUDE.md`?
+   - Do they want the optional Discord bot, to chat with Jarvis from their phone? If yes, add `--discord`. After installing, walk them through `docs/DISCORD.md`. They create the bot and paste its token into `~/.claude/orb/discord/save-token.sh` themselves. Never read, type or print the token.
 4. **Run the installer** from the repo folder with the matching flags, in the background because the download can take a few minutes. Always pass `--yes`, because the installer cannot read answers from your shell:
    ```bash
-   ./install.sh --yes [--no-voice] [--no-persona]
+   ./install.sh --yes [--no-voice] [--no-persona] [--discord]
    ```
    The installer backs up `~/.claude/settings.json` before adding hooks. It never removes the user's own hooks.
 5. **Permissions.** Walk the user through granting **Claude Orb** these, in System Settings → Privacy & Security:

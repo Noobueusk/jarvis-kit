@@ -82,7 +82,8 @@ final class TextBox: NSObject, NSTextFieldDelegate, NSWindowDelegate {
         close()
         guard !text.isEmpty else { return }
         if text.lowercased() == "/killswitch" { app?.listener.engageKillswitch(); return }
-        app?.listener.send(text, spoken: false)
+        if ["/remove reply", "/remove-reply", "/hide reply"].contains(text.lowercased()) { app?.replyBox.close(); return }
+        app?.listener.send(text, spoken: false, marker: "\u{1}typed-cmdt")   // ⌘T: reply shows on the orb
     }
 
     func control(_ control: NSControl, textView: NSTextView, doCommandBy sel: Selector) -> Bool {

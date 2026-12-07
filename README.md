@@ -24,12 +24,15 @@ Talk to Claude with ⌘J, type to it with ⌘T, and hear it answer. A 3D orb in 
 | | |
 |---|---|
 | 🔵 **3D holographic orb** | A SceneKit energy sphere with orbit rings and plasma veins. Its colour changes with Claude's state: working, using tools, waiting for you, or replying. |
-| 🖐️ **Grab it** | Drag to spin it in 3D. ⌥-drag to move it anywhere. Scroll or pinch to resize it. Double-click to reset it. |
+| 🖐️ **Grab it** | Drag to spin it in 3D. ⌥-drag to move it anywhere. Scroll or pinch to resize it. ⌥-double-click to reset it. |
+| 🖥️ **Full-screen HUD** | Double-click the orb for a cinematic full-screen J.A.R.V.I.S. display. It has a live status line, a replies panel, a text box and a mic button. |
+| 🔘 **Menu bar icon** | A small orb in your menu bar. Use it to hide or show the orb, or to open the HUD. |
 | 🎙️ **⌘J voice commands** | Press ⌘J and speak. Speech is transcribed on your Mac and sent to Claude automatically. You don't need to open the window. |
 | ⌨️ **⌘T quick text** | A floating text box that sends straight to Claude from any app. |
-| 💬 **Reply panel** | The orb turns yellow and types out Claude's answer. The answer stays until your next message. |
+| 💬 **Reply panel** | When you message Claude with ⌘T, the orb turns yellow and types out its answer. Type `/remove reply` to close it. |
 | 🗣️ **Natural voice** | [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) neural text-to-speech, 100% offline. Speech starts in about 0.3 s, with an optional "AI" voice effect. |
 | 🛑 **Killswitch** | `/killswitch` stops Claude's running task and shuts everything down. `/launch` brings it back. |
+| 📱 **Discord (optional)** | Chat with Jarvis from your phone: text, voice messages, or a live voice conversation in a voice channel. See **[docs/DISCORD.md](docs/DISCORD.md)**. |
 | 🎩 **J.A.R.V.I.S. persona** | Optional. Claude answers calmly, concisely, with dry wit, and calls you "sir". |
 
 ---
@@ -78,6 +81,7 @@ The installer then:
 | `--no-persona` | Don't add the J.A.R.V.I.S. personality |
 | `--no-launch` | Install without starting the orb |
 | `--yes` | Answer yes to every question |
+| `--discord` | Also install the optional Discord bot ([setup guide](docs/DISCORD.md)) |
 
 ---
 
@@ -105,6 +109,9 @@ macOS asks for these once. Everything stays on your Mac.
 | **Esc** | Cancel listening |
 | `/killswitch` | Stop Claude's current task and shut Jarvis down |
 | `/launch` | Bring Jarvis back online |
+| `/remove reply` | Close the yellow reply box |
+| **Double-click the orb** | Open the full-screen HUD. Double-click the background or press **Esc** to close it. |
+| **Menu bar orb** | **Hide Orb** / **Show Orb** / **Open Full-Screen HUD** |
 
 You can also say **"kill switch"** after ⌘J.
 
@@ -118,7 +125,9 @@ You can also say **"kill switch"** after ⌘J.
 | 🟣 Purple | Waiting for you (a permission or a question) |
 | 🟡 Yellow | Showing a reply |
 
-**Orb controls:** drag to spin · ⌥-drag or drag the label to move · scroll or pinch to resize · double-click to reset.
+**Orb controls:** drag to spin · ⌥-drag or drag the label to move · scroll or pinch to resize · double-click for the HUD · ⌥-double-click to reset.
+
+**Full-screen HUD:** type in the box at the bottom and press **Enter**, or click 🎙 to talk. Your messages and Claude's replies appear in the panel on the right.
 
 ---
 
@@ -134,7 +143,11 @@ kokoro_speed=1.05
 kokoro_effects=on       # the "AI" edge on the voice
 pitch=-320              # lower = deeper (in cents)
 room=4                  # echo amount, 0-100
+show=orb-only           # orb-only = yellow reply box only after ⌘T · always = after every reply
+imessage_to=            # optional: your number, so Claude can text you with ~/.claude/orb/textme.sh
 ```
+
+**Keep the orb on screen:** by default the orb hides while Claude is idle. Click the menu bar orb and choose **Show Orb** to keep it up; **Hide Orb** hides it completely.
 
 To turn speech off without uninstalling, run `touch ~/.claude/orb/voice-off`. Delete that file to turn speech back on.
 
@@ -204,7 +217,7 @@ This removes the orb, the hooks, the slash commands and the persona block. Your 
 ## ⚙️ How it works
 
 ```
- ⌘J / ⌘T ──► ClaudeOrb.app ──(Accessibility)──► Claude desktop app
+ ⌘J / ⌘T / HUD ──► ClaudeOrb.app ──(Accessibility)──► Claude desktop app
                   ▲                                     │
                   │ state file                          │ Claude Code hooks
                   └──── orb.sh ◄── settings.json ◄──────┘
@@ -215,6 +228,8 @@ This removes the orb, the hooks, the slash commands and the persona block. Your 
 - **`ClaudeOrb.app`** (Swift, AppKit and SceneKit) draws the orb, handles the hotkeys and on-device speech recognition, and puts your message into Claude's prompt box.
 - **Hooks** tell the orb what Claude is doing, read replies aloud, and enforce the killswitch.
 - **`kokoro/kserver.py`** keeps the voice model warm and streams speech one sentence at a time.
+- **`hud/index.html`** is the full-screen HUD, shown in a WebKit window that the orb feeds live state into.
+- **`discord/bot.py`** (optional) bridges Discord to the orb: messages go into Claude, and replies come back as text, voice messages or speech in a call.
 
 ---
 
