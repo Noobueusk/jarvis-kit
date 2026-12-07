@@ -57,7 +57,14 @@ Talk to Claude with ⌘J, type to it with ⌘T, and hear it answer. A 3D orb in 
 
    Or copy the ready-made prompt in **[PROMPT.md](PROMPT.md)**. It spells out every step for Claude.
 
-### Option B: Terminal
+### Option B: download and double-click
+
+1. Download **[Jarvis-Kit-macOS.zip](https://github.com/Noobueusk/jarvis-kit/releases/latest/download/Jarvis-Kit-macOS.zip)** from the [latest release](https://github.com/Noobueusk/jarvis-kit/releases/latest) and unzip it.
+2. Double-click **Install Jarvis.command**.
+3. macOS will probably say it can't verify the file, because it isn't from the App Store. Click **Done**, then open **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to "Install Jarvis.command". Double-click it again.
+4. A Terminal window opens and walks you through the install.
+
+### Option C: Terminal
 
 ```bash
 git clone https://github.com/Noobueusk/jarvis-kit.git jarvis-kit
