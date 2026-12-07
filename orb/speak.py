@@ -60,9 +60,11 @@ text = data.get("last_assistant_message") or ""
 if not isinstance(text, str) or not text.strip():
     text = final_reply_from_transcript(data.get("transcript_path", ""))
 # show the reply on the orb when the message was sent from the orb (⌘J / ⌘T)
+# (show=always in voice.conf: show every reply on the orb, wherever it was sent from)
 orbturn = os.path.join(D, "orb-turn")
-if os.path.exists(orbturn):
-    os.remove(orbturn)
+from_orb = os.path.exists(orbturn)
+if from_orb: os.remove(orbturn)
+if from_orb or conf.get("show", "orb-only") == "always":
     if text.strip():
         r = re.sub(r"```[a-z]*\n?", "", text)
         r = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", r)
