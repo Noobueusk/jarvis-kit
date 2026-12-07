@@ -81,6 +81,10 @@ final class ReplyBox: NSObject {
         if FileManager.default.fileExists(atPath: hide.path) {      // "/remove reply"
             try? FileManager.default.removeItem(at: hide); close()
         }
+        let hud = replyURL.deletingLastPathComponent().appendingPathComponent("open-hud")
+        if FileManager.default.fileExists(atPath: hud.path) {       // touch ~/.claude/orb/open-hud to toggle the HUD
+            try? FileManager.default.removeItem(at: hud); app?.fullHUD.toggle()
+        }
         guard let m = mtime(), m != lastSeen else { return }
         lastSeen = m
         guard let t = try? String(contentsOf: replyURL, encoding: .utf8),

@@ -127,7 +127,7 @@ You can also say **"kill switch"** after ⌘J.
 
 **Orb controls:** drag to spin · ⌥-drag or drag the label to move · scroll or pinch to resize · double-click for the HUD · ⌥-double-click to reset.
 
-**Full-screen HUD:** type in the box at the bottom and press **Enter**, or click 🎙 to talk. Your messages and Claude's replies appear in the panel on the right.
+**Full-screen HUD:** type in the box at the bottom and press **Enter**, or click 🎙 to talk. Your messages and Claude's replies appear in the panel on the right. Scripts can toggle it too: `touch ~/.claude/orb/open-hud`, which is handy for screen recordings.
 
 ---
 

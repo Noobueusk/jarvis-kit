@@ -53,7 +53,8 @@ Jarvis comes online within a minute, because the orb starts the bot automaticall
 | **DM** | Type anything, or send a **voice message**. Jarvis answers with text, plus a voice message when you spoke. |
 | **Your server** | Include the word **"jarvis"** in your message, or @mention him. |
 | **Voice channel** | Join a voice channel and type **"jarvis join vc"**. Then just talk. When you pause for about a second, he answers out loud in the call. |
-| **Leave the call** | Type **"jarvis leave the call"**, or leave the channel yourself; he follows you out. |
+| **Leave the call** | Type **"jarvis leave the call"**, say **"Jarvis, leave the voice chat"** in the call, or leave the channel yourself; he follows you out. |
+| **Send files** | Attach videos, photos or documents (up to 5, 100 MB each) in a DM or with "jarvis …". They're saved on your Mac in `~/.claude/orb/discord-files` so Claude can look at them. |
 
 While Jarvis is thinking, your message shows ⏳. Messages wait in a queue while Claude is busy with something else.
 
@@ -72,6 +73,7 @@ While Jarvis is thinking, your message shows ⏳. Messages wait in a queue while
 - **Voice calls use Discord's end-to-end encryption (DAVE).** The kit pins `davey==0.1.7`, because newer versions currently fail to finish the encryption handshake.
 - **Replies take a few seconds:** transcription plus Claude's thinking time. Turning on fast mode with `/fast` in Claude helps.
 - **Killswitch:** `/killswitch` stops the bot too, and `/launch` brings it back.
+- **Recording a call on iPhone:** screen recordings stay silent during calls, because iOS leaves call audio out for privacy. To capture both voices, put the call on speaker and film it with a second device.
 
 ## 🧰 Troubleshooting
 

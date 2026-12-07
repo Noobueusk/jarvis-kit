@@ -145,6 +145,7 @@ def drop_call_marker():
     try: waiting.remove(CALL)
     except ValueError: pass
 
+LEAVE_REQ = os.path.join(D, "discord", "leave-call")  # Claude touches this to hang up after its goodbye
 IN_CALL = os.path.join(D, "discord", "in-call")      # exists while Jarvis should be in the call (survives restarts)
 
 async def connect_to(ch):
@@ -216,6 +217,11 @@ async def outbox_loop():
                     except discord.HTTPException: pass
                 else:
                     for part in chunks(text): await owner.send(part)
+            if os.path.exists(LEAVE_REQ):                  # hang up once the goodbye has been said
+                age = time.time() - os.path.getmtime(LEAVE_REQ)
+                pending = any(f.endswith(".txt") for f in os.listdir(OUTBOX))
+                if (age > 6 and not pending and not speak_lock.locked()) or age > 45:
+                    os.remove(LEAVE_REQ); log("leaving the call on request"); await leave_call()
         except Exception as e:
             log("outbox error: %r" % e)
         await asyncio.sleep(0.3)
@@ -284,7 +290,8 @@ async def on_message(msg: discord.Message):
     if not is_dm and client.user not in msg.mentions and not NAME.search(msg.content):
         return                                        # in servers: only when he hears "jarvis"
     text = msg.content.replace(client.user.mention, "").strip()
-    if not text: return
+    if not text and not msg.attachments: return
+    if not text: text = "(sent an attachment)"
     if text.lower().lstrip("jarvis ,").strip() == "!ping" or text.lower() == "!ping":
         await msg.reply("Online, sir.", mention_author=False); return
     if os.path.exists(os.path.join(D, "killed")):
@@ -294,6 +301,16 @@ async def on_message(msg: discord.Message):
         await join_call(msg); return
     if short and vc and LEAVE.search(text):
         await leave_call(msg); return
+    files = [a for a in msg.attachments if a is not audio]          # videos, photos, documents: save for Claude
+    if files:
+        fdir = os.path.join(D, "discord-files"); os.makedirs(fdir, mode=0o700, exist_ok=True)
+        saved = []
+        for a in files[:5]:
+            if a.size > 100 * 1024 * 1024: saved.append("(skipped %s: over 100 MB)" % a.filename); continue
+            name = "%d-%s" % (time.time() * 1000, re.sub(r"[^\w.\-]", "_", a.filename)[-80:])
+            try: await a.save(os.path.join(fdir, name)); saved.append(os.path.join(fdir, name))
+            except Exception as e: log("attachment save failed: %r" % e)
+        if saved: text += "\n[attached files saved on the Mac: " + ", ".join(saved) + "]"
     path = os.path.join(INBOX, "%d.txt" % (time.time() * 1000))
     open(path + ".tmp", "w", encoding="utf-8").write(text)
     os.replace(path + ".tmp", path)
