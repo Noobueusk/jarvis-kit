@@ -57,6 +57,14 @@ Jarvis comes online within a minute, because the orb starts the bot automaticall
 
 While Jarvis is thinking, your message shows ⏳. Messages wait in a queue while Claude is busy with something else.
 
+## 🔒 Security
+
+- **Only you:** the bot obeys only its owner, meaning you, and ignores everyone else. It also leaves any server you don't own.
+- **Turn on two-factor authentication for Discord** (User Settings → My Account → Enable Authenticator App). Anyone who gets into your Discord account can give Claude orders on your Mac.
+- **Remote killswitch:** type **!killswitch** in Discord to shut Jarvis down and block every tool Claude uses. Send `/launch` on the Mac to bring him back.
+- **Keep the token secret.** If it ever leaks, click **Reset Token** in the developer portal and run `save-token.sh` again.
+- **With the persona installed,** Claude never sends passwords or tokens to Discord, and asks you to confirm risky actions requested from your phone.
+
 ## ⚠️ Good to know
 
 - **Your Mac has to be awake.** While you're on power, Jarvis keeps it awake automatically; the screen can still turn off. A closed MacBook still sleeps unless an external display is connected. To keep it awake with the lid closed, run `sudo pmset -a disablesleep 1`. Undo it with `sudo pmset -a disablesleep 0` before putting the Mac in a bag.

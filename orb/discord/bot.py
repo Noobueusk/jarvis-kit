@@ -40,8 +40,13 @@ call_buf: "list[bytes]" = []           # owner's opus packets for the current ut
 call_last = 0.0
 call_lock = threading.Lock()
 
+def trusted(g):
+    """Only servers the owner owns. If the bot is ever added anywhere else, it ignores (and leaves) it."""
+    return g is not None and owner is not None and g.owner_id == owner.id
+
 def owner_voice_channel():
     for g in client.guilds:
+        if not trusted(g): continue
         for ch in g.voice_channels:
             if owner and owner.id in ch.voice_states: return ch
     return None
@@ -221,6 +226,9 @@ async def on_ready():
     app = await client.application_info()
     owner = app.team.owner if app.team else app.owner
     log("online as %s, owner %s" % (client.user, owner))
+    for g in list(client.guilds):                     # leave any server the owner doesn't own
+        if not trusted(g):
+            log("leaving untrusted server"); await g.leave()
     client.loop.create_task(outbox_loop())
     client.loop.create_task(call_loop())
     if os.path.exists(IN_CALL) and (ch := owner_voice_channel()):   # was in a call before a restart: go back
@@ -228,6 +236,12 @@ async def on_ready():
             await connect_to(ch); log("rejoined the call after restart")
             await speak_in_call("I'm back, sir.")
         except Exception as e: log("rejoin failed: %r" % e)
+
+@client.event
+async def on_guild_join(guild):
+    if not trusted(guild):
+        log("added to a server the owner doesn't own; leaving it")
+        await guild.leave()
 
 @client.event
 async def on_voice_state_update(member, before, after):
@@ -240,6 +254,12 @@ async def on_message(msg: discord.Message):
     if msg.author.bot or not owner or msg.author.id != owner.id:
         return                                        # only the owner, never other users or bots
     is_dm = isinstance(msg.channel, discord.DMChannel)
+    if not is_dm and not trusted(msg.guild): return   # never act on messages in someone else's server
+    if msg.content.strip().lower() in ("!killswitch", "jarvis killswitch", "jarvis kill switch"):
+        await msg.reply("Killswitch engaged, sir. Send /launch on the Mac to bring me back.", mention_author=False)
+        log("killswitch from Discord")
+        import subprocess; subprocess.Popen(["/bin/sh", os.path.join(D, "killswitch.sh"), "kill"], start_new_session=True)
+        return
     audio = next((a for a in msg.attachments if (a.content_type or "").startswith("audio")), None)
     if audio is not None and (msg.flags.voice or is_dm or client.user in msg.mentions):
         if os.path.exists(os.path.join(D, "killed")):

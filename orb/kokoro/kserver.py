@@ -109,9 +109,13 @@ render_q: "queue.Queue[tuple]" = queue.Queue()
 def render_file(req, conn):
     """{"render_to": path, "text": ...}: write the whole reply to a WAV (for Discord), no playback."""
     try:
+        out = os.path.realpath(req["render_to"])
+        tmp = os.path.realpath(__import__("tempfile").gettempdir())
+        if not (out.startswith(tmp + os.sep) and out.endswith(".wav")):     # only temp .wav files, never anywhere else
+            raise ValueError("render_to outside the temp folder: %s" % out)
         samples, rate = kok.create(req["text"], voice=req.get("voice", "am_michael"),
                                    speed=float(req.get("speed", 1.0)), lang="en-gb")
-        sf.write(req["render_to"], samples, rate)
+        sf.write(out, samples, rate)
         conn.sendall(b"done")
     except Exception as e:
         log("render_to error: %s" % e)

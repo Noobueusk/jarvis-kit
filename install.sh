@@ -36,6 +36,7 @@ cp "$KIT"/orb/kokoro/*.py "$D/kokoro/"
 [ -f "$D/voice.conf" ] && echo "Keeping your existing voice.conf" || cp "$KIT/orb/voice.conf" "$D/"
 chmod +x "$D"/*.sh "$D"/*.py
 rm -f "$D/killed"; printf idle > "$D/state"
+chmod -R go-rwx "$D"     # Jarvis's folder is private to your user (replies, logs, bot token)
 cp "$KIT"/commands/*.md "$HOME/.claude/commands/"
 
 if [ $VOICE = 1 ]; then
