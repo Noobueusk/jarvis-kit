@@ -1,0 +1,4 @@
+Third-party components downloaded by install.sh (not included in this repository):
+- Kokoro-82M voice model (kokoro-v1.0.onnx, voices-v1.0.bin) by hexgrad, Apache License 2.0.
+- kokoro-onnx by thewh1teagle, MIT License (and its Python dependencies, under their own licenses).
+- uv by Astral, MIT/Apache-2.0 (only fetched if uv is not already installed).

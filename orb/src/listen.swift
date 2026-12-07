@@ -1,0 +1,288 @@
+import Cocoa
+import Carbon
+import Speech
+import AVFoundation
+
+// Cmd+J anywhere: listen with on-device speech recognition, show the words on
+// the orb, then type them into the Claude app and press Return.
+// Cmd+J again sends early; Esc cancels. Stops by itself after ~1.8 s of silence.
+
+let claudeBundle = "com.anthropic.claudefordesktop"
+
+final class Listener {
+    static var shared: Listener?
+    static var askedAX = false
+    weak var app: App?
+    var hotKey: EventHotKeyRef?, escKey: EventHotKeyRef?, textKey: EventHotKeyRef?
+    let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "en-US"))
+    var engine = AVAudioEngine()
+    var request: SFSpeechAudioBufferRecognitionRequest?
+    var task: SFSpeechRecognitionTask?
+    var transcript = ""
+    var silenceTimer: Timer?, maxTimer: Timer?
+    var listening = false
+
+    init(app: App) { self.app = app; Listener.shared = self }
+
+    func install() {
+        var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
+        InstallEventHandler(GetApplicationEventTarget(), { _, ev, _ in
+            var hk = EventHotKeyID()
+            GetEventParameter(ev, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID),
+                              nil, MemoryLayout<EventHotKeyID>.size, nil, &hk)
+            let id = hk.id
+            DispatchQueue.main.async { Listener.shared?.pressed(id) }
+            return noErr
+        }, 1, &spec, nil, nil)
+        let id = EventHotKeyID(signature: OSType(0x4A525653), id: 1)
+        RegisterEventHotKey(UInt32(kVK_ANSI_J), UInt32(cmdKey), id, GetApplicationEventTarget(), 0, &hotKey)
+        // Claude's app (Chromium) can switch its accessibility tree off when idle, which made
+        // some sends fail ("typed=false"). Poke it every 15 s so the message box is always findable.
+        let poke = {
+            guard AXIsProcessTrusted(),
+                  let c = NSRunningApplication.runningApplications(withBundleIdentifier: claudeBundle).first else { return }
+            let root = AXUIElementCreateApplication(c.processIdentifier)
+            AXUIElementSetAttributeValue(root, "AXManualAccessibility" as CFString, kCFBooleanTrue)
+            var v: AnyObject?
+            AXUIElementCopyAttributeValue(root, "AXFocusedWindow" as CFString, &v)
+        }
+        Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { _ in poke() }
+        // right after the Mac wakes (lid opened), wake Claude's accessibility too
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { _ in
+            poke()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { poke() }
+        }
+        let tid = EventHotKeyID(signature: OSType(0x4A525653), id: 3)
+        RegisterEventHotKey(UInt32(kVK_ANSI_T), UInt32(cmdKey), tid, GetApplicationEventTarget(), 0, &textKey)
+    }
+
+    func pressed(_ id: UInt32) {
+        if id == 2 { cancel(); return }
+        if id == 3 { if listening { cancel() }; app?.textBox.toggle(); return }
+        app?.textBox.close(); app?.replyBox.close()
+        listening ? finish() : start()
+    }
+
+    func start() {
+        SFSpeechRecognizer.requestAuthorization { status in
+            DispatchQueue.main.async {
+                guard status == .authorized else { self.app?.flash("ALLOW SPEECH IN SETTINGS"); return }
+                AVCaptureDevice.requestAccess(for: .audio) { ok in
+                    DispatchQueue.main.async {
+                        guard ok else { self.app?.flash("ALLOW MIC IN SETTINGS"); return }
+                        self.begin()
+                    }
+                }
+            }
+        }
+    }
+
+    func begin() {
+        guard !listening else { return }
+        guard let rec = recognizer, rec.isAvailable else { app?.flash("SPEECH UNAVAILABLE"); return }
+        transcript = ""
+        let req = SFSpeechAudioBufferRecognitionRequest()
+        req.shouldReportPartialResults = true
+        req.addsPunctuation = true
+        if rec.supportsOnDeviceRecognition { req.requiresOnDeviceRecognition = true }
+        request = req
+        // fresh engine each time, so it picks up whatever mic is active now
+        // (headphones / AirPods plugged in or removed since last time)
+        engine = AVAudioEngine()
+        let input = engine.inputNode
+        let fmt = input.outputFormat(forBus: 0)
+        guard fmt.sampleRate > 0, fmt.channelCount > 0 else { app?.flash("NO MICROPHONE FOUND"); return }
+        input.installTap(onBus: 0, bufferSize: 1024, format: fmt) { buf, _ in req.append(buf) }
+        engine.prepare()
+        do { try engine.start() } catch { app?.flash("MIC ERROR"); return }
+        listening = true
+        let escId = EventHotKeyID(signature: OSType(0x4A525653), id: 2)
+        RegisterEventHotKey(UInt32(kVK_Escape), 0, escId, GetApplicationEventTarget(), 0, &escKey)
+        NSSound(named: "Tink")?.play()
+        app?.setListening("LISTENING…")
+        task = rec.recognitionTask(with: req) { [weak self] result, error in
+            DispatchQueue.main.async {
+                guard let self = self, self.listening else { return }
+                if let r = result {
+                    self.transcript = r.bestTranscription.formattedString
+                    self.app?.setListening(self.transcript)
+                    self.armSilence(1.2)
+                    if r.isFinal { self.finish() }
+                } else if error != nil { self.finish() }
+            }
+        }
+        maxTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: false) { [weak self] _ in self?.finish() }
+        armSilence(8)   // give up if nothing is said
+    }
+
+    func armSilence(_ s: TimeInterval) {
+        silenceTimer?.invalidate()
+        silenceTimer = Timer.scheduledTimer(withTimeInterval: s, repeats: false) { [weak self] _ in self?.finish() }
+    }
+
+    func stopAudio() {
+        silenceTimer?.invalidate(); maxTimer?.invalidate()
+        if engine.isRunning { engine.stop() }
+        engine.inputNode.removeTap(onBus: 0)
+        request?.endAudio(); task?.cancel(); task = nil; request = nil
+        if let k = escKey { UnregisterEventHotKey(k); escKey = nil }
+        listening = false
+    }
+
+    func cancel() { stopAudio(); app?.endListening() }
+
+    func finish() {
+        guard listening else { return }
+        let text = transcript.trimmingCharacters(in: .whitespacesAndNewlines)
+        stopAudio(); app?.endListening()
+        let said = text.lowercased().filter { $0.isLetter }
+        if said == "killswitch" || said == "jarviskillswitch" { engageKillswitch(); return }
+        if !text.isEmpty { send(text) }
+    }
+
+    func send(_ text: String, spoken: Bool = true) {
+        // tag this message as spoken so Claude answers it out loud;
+        // the UserPromptSubmit hook deletes the tag when the message arrives
+        let tag = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".claude/orb/voice-pending")
+        // typed messages get a marker so turn.py won't treat them as a voice turn
+        try? (spoken ? text : "\u{1}typed").write(to: tag, atomically: true, encoding: .utf8)
+        let pb = NSPasteboard.general
+        let old = pb.string(forType: .string)
+        pb.clearContents(); pb.setString(text, forType: .string)
+        guard let claude = NSRunningApplication.runningApplications(withBundleIdentifier: claudeBundle).first else {
+            app?.flash("OPEN CLAUDE FIRST"); return
+        }
+        let opts = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: !Listener.askedAX] as CFDictionary
+        Listener.askedAX = true
+        guard AXIsProcessTrustedWithOptions(opts) else {
+            claude.activate(); app?.flash("COPIED: PRESS ⌘V + RETURN"); return
+        }
+        let restoreClipboard = { if let o = old { pb.clearContents(); pb.setString(o, forType: .string) } }
+        let arrived = { !FileManager.default.fileExists(atPath: tag.path) }
+
+        // background only: fill Claude's message box and press Send through accessibility.
+        // Never switches apps or Spaces.
+        let pid = claude.processIdentifier
+        attempt(pid: pid, text: text, tries: 3, arrived: arrived, done: restoreClipboard)
+    }
+
+    func log(_ line: String) {
+        let url = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".claude/orb/send.log")
+        let stamp = ISO8601DateFormatter().string(from: Date())
+        let entry = "\(stamp) \(line)\n"
+        if let h = try? FileHandle(forWritingTo: url) { h.seekToEndOfFile(); h.write(entry.data(using: .utf8)!); h.closeFile() }
+        else { try? entry.write(to: url, atomically: true, encoding: .utf8) }
+    }
+
+    /// One delivery loop, polling every 0.08 s:
+    ///  - keeps re-trying to fill the message box (Claude's accessibility tree can take a moment to wake),
+    ///  - refreshes the window list every ~2 s,
+    ///  - presses Send the moment it exists,
+    ///  - while Claude is busy (Send shows as Stop) it waits up to 5 minutes and sends when Claude is free,
+    ///  - on failure leaves the message on the clipboard so it can be pasted by hand.
+    /// `tries` is kept for call compatibility; it is no longer used.
+    func attempt(pid: pid_t, text: String, tries: Int, arrived: @escaping () -> Bool, done: @escaping () -> Void) {
+        let t0 = Date()
+        var wins = axWindowsAllSpaces(pid: pid)
+        var typed = axFill(wins, text: text)
+        var pressed = false, sawBusy = false, sawWaiting = false, ticks = 0
+        func buttonLabels() -> String {       // diagnostics: what buttons Claude is showing
+            var names: [String] = []
+            _ = axFind(wins, { e, role in
+                if role == "AXButton" { let l = self.axLabel(e); if !l.isEmpty && names.count < 25 { names.append(l) } }
+                return false
+            })
+            return names.joined(separator: "|")
+        }
+        func busy() -> Bool {
+            axFind(wins, { e, role in role == "AXButton" && Set(self.axLabel(e).split(separator: " ")) == ["stop"] }) != nil
+        }
+        func tick() {
+            ticks += 1
+            if arrived() {
+                log(String(format: "sent in %.2fs windows=%d%@", Date().timeIntervalSince(t0), wins.count, sawBusy ? " (waited for Claude)" : ""))
+                app?.flash("SENT TO CLAUDE"); done(); return
+            }
+            if ticks % 25 == 0 && !typed { wins = axWindowsAllSpaces(pid: pid) }  // fresh window list every ~2 s until typed
+            if !typed { typed = axFill(wins, text: text) }                        // type once; never retype (no double sends)
+            if typed && !pressed { pressed = axPressSend(wins) }                   // press once, as soon as Send exists
+            let isBusy = typed && !pressed && ticks % 6 == 0 && busy()
+            if isBusy && !sawBusy { sawBusy = true; app?.flash("CLAUDE BUSY - WILL SEND NEXT") }
+            // typed but Send not pressable yet (e.g. Claude reconnecting after the Mac wakes): keep waiting
+            if typed && !pressed && !sawBusy && !sawWaiting && Date().timeIntervalSince(t0) > 3 {
+                sawWaiting = true; app?.flash("WAITING FOR CLAUDE…")
+            }
+            let limit: TimeInterval = sawBusy ? 300 : (typed ? 90 : 10)
+            if Date().timeIntervalSince(t0) < limit {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { tick() }; return
+            }
+            log("FAILED after \(Int(limit))s windows=\(wins.count) typed=\(typed) pressed=\(pressed) busy=\(sawBusy) buttons=[\(buttonLabels())]")
+            // keep the message on the clipboard (don't call done(), which restores the old clipboard)
+            app?.flash(typed ? "IN CLAUDE BOX - PRESS SEND" : "COPIED - PASTE IN CLAUDE")
+        }
+        tick()
+    }
+
+    // ---- killswitch: press Claude's Stop button in every window, then shut the orb down ----
+    func pressClaudeStop() -> Int {
+        var n = 0
+        for claude in NSRunningApplication.runningApplications(withBundleIdentifier: claudeBundle) {
+            for w in axWindowsAllSpaces(pid: claude.processIdentifier) {
+                if let b = axFind([w], { e, role in
+                    role == "AXButton" && Set(self.axLabel(e).split(separator: " ")) == ["stop"]
+                }), AXUIElementPerformAction(b, kAXPressAction as CFString) == .success { n += 1 }
+            }
+        }
+        return n
+    }
+
+    func engageKillswitch() {
+        let stopped = AXIsProcessTrusted() ? pressClaudeStop() : 0
+        log("killswitch: stopped \(stopped) running task(s)")
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/bin/sh")
+        p.arguments = [FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".claude/orb/killswitch.sh").path, "kill"]
+        try? p.run()   // creates the killed flag and quits this app
+    }
+
+    // ---- accessibility helpers (work while Claude stays in the background) ----
+    func axAttr(_ e: AXUIElement, _ n: String) -> AnyObject? {
+        var v: AnyObject?; AXUIElementCopyAttributeValue(e, n as CFString, &v); return v
+    }
+    func axLabel(_ e: AXUIElement) -> String {
+        [axAttr(e, "AXTitle"), axAttr(e, "AXDescription"), axAttr(e, "AXHelp")]
+            .compactMap { $0 as? String }.joined(separator: " ").lowercased()
+    }
+    func axFind(_ wins: [AXUIElement], _ match: (AXUIElement, String) -> Bool) -> AXUIElement? {
+        var seen = 0
+        func walk(_ e: AXUIElement, _ d: Int) -> AXUIElement? {
+            seen += 1; if seen > 8000 || d > 70 { return nil }
+            if match(e, axAttr(e, "AXRole") as? String ?? "") { return e }
+            for c in (axAttr(e, "AXChildren") as? [AXUIElement]) ?? [] { if let f = walk(c, d + 1) { return f } }
+            return nil
+        }
+        for w in wins { if let f = walk(w, 0) { return f } }
+        return nil
+    }
+    func axFill(_ wins: [AXUIElement], text: String) -> Bool {
+        guard let box = axFind(wins, { e, role in role == "AXTextArea" && self.axLabel(e).contains("prompt") }) else { return false }
+        return AXUIElementSetAttributeValue(box, "AXValue" as CFString, text as CFString) == .success
+    }
+    func axPressSend(_ wins: [AXUIElement]) -> Bool {
+        // exact match only: Claude's Send button is labelled just "Send". A loose "contains send"
+        // match used to press other buttons (e.g. a progress step named "...send log...").
+        guard let btn = axFind(wins, { e, role in
+            role == "AXButton" && { let w = Set(self.axLabel(e).split(separator: " ")); return w == ["send"] || w == ["submit"] }()
+        }) else { return false }
+        return AXUIElementPerformAction(btn, kAXPressAction as CFString) == .success
+    }
+
+    func key(_ code: CGKeyCode, _ flags: CGEventFlags, pid: pid_t? = nil) {
+        let src = CGEventSource(stateID: .hidSystemState)
+        for down in [true, false] {
+            let e = CGEvent(keyboardEventSource: src, virtualKey: code, keyDown: down)
+            e?.flags = flags
+            if let p = pid { e?.postToPid(p) } else { e?.post(tap: .cghidEventTap) }
+        }
+    }
+}
