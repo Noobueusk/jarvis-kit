@@ -57,7 +57,7 @@ Talk to Claude with ⌘J, type to it with ⌘T, and hear it answer. A 3D orb in 
 ### Option B: Terminal
 
 ```bash
-git clone <this-repo-url> jarvis-kit
+git clone https://github.com/Noobueusk/jarvis-kit.git jarvis-kit
 cd jarvis-kit
 ./install.sh
 ```

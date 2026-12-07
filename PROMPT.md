@@ -1,9 +1,9 @@
 # Copy-paste prompt for Claude
 
-Open the **Claude desktop app** and go to the **Code** tab. Start a new session, paste everything in the box below, and replace `<REPO_URL>` with the link to this repo.
+Open the **Claude desktop app** and go to the **Code** tab. Start a new session, paste everything in the box below.
 
 ```text
-Install "Jarvis for Claude" on my Mac from this GitHub repo: <REPO_URL>
+Install "Jarvis for Claude" on my Mac from this GitHub repo: https://github.com/Noobueusk/jarvis-kit
 
 Please:
 1. Check that I'm on macOS 13 or newer and that the Claude desktop app is in /Applications.
