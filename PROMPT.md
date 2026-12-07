@@ -1,6 +1,6 @@
 # Copy-paste prompt for Claude
 
-Open the **Claude desktop app** and go to the **Code** tab. Start a new session, paste everything in the box below.
+Open the **Claude desktop app** and go to the **Code** tab. Start a new session and paste everything in the box below.
 
 ```text
 Install "Jarvis for Claude" on my Mac from this GitHub repo: https://github.com/Noobueusk/jarvis-kit
