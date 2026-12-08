@@ -85,5 +85,16 @@ PL
   claude)    open -a Claude ;;
   folder)    open "$d" ;;
   voiceconf) open -t "$c" ;;
+  cleanup)                                     # clears app caches + logs only (they rebuild themselves); never touches your files
+    vol=/System/Volumes/Data; [ -d "$vol" ] || vol=/
+    b=$(df -k "$vol" | awk 'NR==2{print $4}')
+    find "$HOME/Library/Caches" "$HOME/Library/Logs" -mindepth 1 -maxdepth 1 -exec rm -rf {} + 2>/dev/null
+    a=$(df -k "$vol" | awk 'NR==2{print $4}'); freed=$(( (a - b) * 1024 )); [ "$freed" -lt 0 ] && freed=0
+    echo "$(date +%Y-%m-%d)|$freed" > "$d/cleanup-last"; echo 0 > "$d/caches-size"
+    mb=$(( freed / 1048576 ))
+    if [ "$mb" -ge 1024 ]; then amt="$(( mb / 1024 )).$(( mb % 1024 * 10 / 1024 )) gigabytes"; else amt="$mb megabytes"; fi
+    [ "$2" = auto ] && msg="Monthly maintenance complete, sir. I cleared $amt of caches." || msg="Cleanup complete, sir. $amt reclaimed."
+    sh "$0" say "$msg" ;;
+  autoclean) if [ "$2" = on ]; then touch "$d/autoclean-on"; else rm -f "$d/autoclean-on"; fi ;;
 esac
 exit 0

@@ -240,6 +240,32 @@
     font-size: 13px; line-height: 1.6; font-weight: 300; color: rgb(var(--P)); display: none; text-shadow: 0 0 6px rgba(var(--A),.4); }
   .brief.on { display: block; animation: fade .6s; opacity: 1; }
   .brief small { display: block; font-size: 9px; letter-spacing: .4em; color: rgba(var(--L),.7); margin-bottom: 8px; }
+  /* ---- vitals gauges */
+  .vit { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 6px; perspective: 520px; margin: -2px -4px 0; }
+  .g { position: relative; aspect-ratio: 1 / 1.08; transform-style: preserve-3d; transform: rotateX(24deg); transition: transform .5s cubic-bezier(.2,.8,.2,1); cursor: default; }
+  .g:hover { transform: rotateX(0deg) translateZ(18px); }
+  .g svg { position: absolute; inset: 0 0 8% 0; width: 100%; height: 92%; overflow: visible; filter: drop-shadow(0 0 4px rgba(var(--A),.9)) drop-shadow(0 0 10px rgba(var(--A),.45)); }
+  .g .trk { fill: none; stroke: rgba(var(--A),.13); stroke-width: 6; stroke-linecap: round; }
+  .g .arc { fill: none; stroke: rgb(var(--L)); stroke-width: 6; stroke-linecap: round; transition: stroke-dasharray 1s cubic-bezier(.2,.8,.2,1), stroke .4s; }
+  .g .tk { stroke: rgba(var(--L),.35); stroke-width: 1; }
+  .g .spin { fill: none; stroke: rgba(var(--A),.5); stroke-width: .8; stroke-dasharray: 2 5; transform-origin: 50px 50px; animation: spinA 14s linear infinite; }
+  .g .spin2 { fill: none; stroke: rgba(var(--L),.35); stroke-width: 1.4; stroke-dasharray: 18 60; transform-origin: 50px 50px; animation: spinA 4.5s linear infinite reverse; }
+  .g.warn .arc { stroke: #ffd36b; } .g.crit .arc { stroke: #ff4d5e; }
+  .g.warn svg { filter: drop-shadow(0 0 5px #ffb300); } .g.crit svg { filter: drop-shadow(0 0 6px #ff2d55); animation: gcrit 1s ease-in-out infinite; }
+  @keyframes gcrit { 50% { opacity: .55; } }
+  .g .num { position: absolute; left: 0; right: 0; top: 30%; text-align: center; transform: translateZ(22px); font: 300 17px/1 "SF Pro Display", "Helvetica Neue", sans-serif;
+    color: rgb(var(--P)); text-shadow: 0 0 8px rgb(var(--A)), 0 0 18px rgba(var(--A),.6); letter-spacing: .02em; }
+  .g .num small { font-size: 9px; margin-left: 1px; opacity: .7; }
+  .g .num2 { display: block; font-size: 8px; letter-spacing: .1em; margin-top: 3px; color: rgba(var(--L),.7); text-shadow: none; }
+  .g .gl { position: absolute; left: 0; right: 0; bottom: 3%; text-align: center; font-size: 7.5px; letter-spacing: .28em; color: rgba(var(--L),.6); transform: translateZ(8px); }
+  .g .gl b { display: block; font-weight: 400; font-size: 7px; letter-spacing: .14em; color: rgba(var(--P),.55); margin-top: 2px; }
+  .g::after { content: ""; position: absolute; left: 18%; right: 18%; bottom: -2%; height: 10%; border-radius: 50%; background: radial-gradient(rgba(var(--A),.35), transparent 70%);
+    transform: translateZ(-20px) rotateX(70deg); filter: blur(3px); }
+  .alert { display: none; padding: 10px 12px; border-radius: 11px; border: 1px solid rgba(255,190,60,.6); background: rgba(255,170,0,.1); color: #ffd36b;
+    font-size: 9px; letter-spacing: .2em; line-height: 1.5; text-shadow: 0 0 8px #ffb300; box-shadow: 0 0 18px rgba(255,170,0,.25); animation: alertP 2s ease-in-out infinite; }
+  .alert.on { display: block; }
+  @keyframes alertP { 50% { box-shadow: 0 0 30px rgba(255,170,0,.5); } }
+  .alert .btn { margin-top: 8px; border-color: rgba(255,190,60,.6); color: #ffd36b; background: rgba(255,170,0,.12); width: 100%; box-sizing: border-box; }
   /* ---- theme switcher */
   .themes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
   .themes span { display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 10px 2px 8px; border-radius: 12px; cursor: pointer; user-select: none;
@@ -272,9 +298,14 @@
     <div class="tabs"><div class="tab on" data-t="sys">SYSTEMS</div><div class="tab" data-t="voice">VOICE</div><div class="tab" data-t="orb">LOOK</div><div class="tab" data-t="disc">DISCORD</div><div class="tab" data-t="today">TODAY</div><div class="tab" data-t="auto">AUTO</div><div class="tab" data-t="tools">TOOLS</div></div>
 
     <div class="pane on" id="p-sys">
-      <div class="lbl">CPU</div><div class="row"><div class="meter" style="flex:1"><i id="m-cpu"></i></div><span class="val" id="v-cpu">--</span></div>
-      <div class="lbl">MEMORY</div><div class="row"><div class="meter" style="flex:1"><i id="m-mem"></i></div><span class="val" id="v-mem">--</span></div>
-      <div class="lbl">POWER</div><div class="row"><div class="meter" style="flex:1"><i id="m-bat"></i></div><span class="val" id="v-bat">--</span></div>
+      <div class="lbl">VITALS</div>
+      <div class="vit" id="vit"></div>
+      <div class="alert" id="lowdisk"><span id="lowdisk-t">STORAGE LOW</span><div class="btn" data-a="cleanup">🧹 CLEAR CACHES NOW</div></div>
+      <div class="lbl">MAINTENANCE</div>
+      <div class="row"><span>CLEARABLE CACHES</span><span class="val" id="v-cache">--</span></div>
+      <div class="row"><span>LAST CLEANUP</span><span class="val" id="v-clean">--</span></div>
+      <div class="btn" data-a="cleanup">🧹 CLEAR CACHES</div>
+      <div class="row"><span>MONTHLY AUTO-CLEANUP</span><div class="sw" data-sw="autoclean"></div></div>
       <div class="row"><span>UPTIME</span><span class="val" id="v-up">--</span></div>
       <div class="row"><span><i class="dot" id="d-voice"></i>VOICE</span><span class="val" id="v-voice">--</span></div>
       <div class="row"><span><i class="dot" id="d-eng"></i>VOICE ENGINE</span><span class="val" id="v-eng">--</span></div>
@@ -705,7 +736,7 @@ document.querySelectorAll(".tab").forEach(t => t.onclick = () => {
 });
 const LABEL = { briefnow: "BRIEFING", screen: "LOOKING AT YOUR SCREEN", testvoice: "TESTING VOICE", stopvoice: "VOICE STOPPED", voiceconf: "OPENING VOICE SETTINGS", replyclose: "REPLY PANEL CLOSED",
   leavecall: "LEAVING VOICE CALL", botrestart: "RESTARTING DISCORD BOT", botstop: "DISCORD BOT STOPPED", claude: "OPENING CLAUDE",
-  github: "OPENING THE KIT", folder: "OPENING FOLDER", textme: "SENT TO YOUR PHONE", type: "OPENING TEXT BOX", talk: "LISTENING" };
+  github: "OPENING THE KIT", cleanup: "CLEARING CACHES", folder: "OPENING FOLDER", textme: "SENT TO YOUR PHONE", type: "OPENING TEXT BOX", talk: "LISTENING" };
 document.querySelectorAll("[data-a]").forEach(b => b.onclick = () => {
   const a = b.dataset.a; b.classList.remove("flash"); void b.offsetWidth; b.classList.add("flash");
   if (a === "talk") { native({ mic: 1 }); }
@@ -718,7 +749,7 @@ document.querySelectorAll("[data-sw]").forEach(sw => sw.onclick = () => {
   act(k, on ? "on" : "off");
   toast({ wake: on ? `SAY "${NM().toUpperCase()}" ANY TIME` : "WAKE WORD OFF", gestures: on ? "GESTURES ON · CAMERA ACTIVE IN HUD" : "GESTURES OFF",
     presence: on ? "WELCOME-BACK GREETING ON" : "GREETING OFF", startup: on ? "STARTUP SEQUENCE ON" : "STARTUP SEQUENCE OFF", briefing: on ? "DAILY BRIEFING ON" : "DAILY BRIEFING OFF",
-    mute: on ? NMU() + " MUTED" : NMU() + " UNMUTED", kfx: on ? "AI EFFECT ON" : "AI EFFECT OFF", orbpin: on ? "ORB ALWAYS ON" : "ORB ONLY WHILE WORKING" }[k]);
+    mute: on ? NMU() + " MUTED" : NMU() + " UNMUTED", kfx: on ? "AI EFFECT ON" : "AI EFFECT OFF", orbpin: on ? "ORB ALWAYS ON" : "ORB ONLY WHILE WORKING", autoclean: on ? "MONTHLY CLEANUP ON" : "MONTHLY CLEANUP OFF" }[k]);
 });
 document.querySelectorAll("[data-seg]").forEach(seg => seg.querySelectorAll("span").forEach(sp => sp.onclick = () => {
   seg.querySelectorAll("span").forEach(x => x.classList.toggle("on", x === sp));
@@ -813,13 +844,63 @@ const killUp = () => { kill.classList.remove("hold"); clearTimeout(killT); };
 kill.onmousedown = () => { kill.classList.add("hold"); killT = setTimeout(() => { toast("KILLSWITCH ENGAGED"); act("killswitch"); }, 1600); };
 kill.onmouseup = killUp; kill.onmouseleave = killUp;
 
+// ---- vitals: six 3D ring gauges
+const GDEF = [["cpu", "CPU"], ["mem", "MEMORY"], ["therm", "THERMAL"], ["pwr", "POWER"], ["net", "NETWORK"], ["disk", "STORAGE"]];
+const GC = 2 * Math.PI * 38, GL = GC * 0.75;
+(() => {
+  let ticks = "";
+  for (let i = 0; i <= 27; i++) { const a = (135 + i * 10) * Math.PI / 180, r1 = i % 9 === 0 ? 43 : 45, r2 = 47.5;
+    ticks += `<line class="tk" x1="${50 + r1 * Math.cos(a)}" y1="${50 + r1 * Math.sin(a)}" x2="${50 + r2 * Math.cos(a)}" y2="${50 + r2 * Math.sin(a)}"/>`; }
+  $("vit").innerHTML = GDEF.map(([k, l]) => `<div class="g" id="g-${k}"><svg viewBox="0 0 100 100">
+    <circle class="spin" cx="50" cy="50" r="31"/><circle class="spin2" cx="50" cy="50" r="27"/>${ticks}
+    <circle class="trk" cx="50" cy="50" r="38" stroke-dasharray="${GL} ${GC}" transform="rotate(135 50 50)"/>
+    <circle class="arc" cx="50" cy="50" r="38" stroke-dasharray="0 ${GC}" transform="rotate(135 50 50)"/></svg>
+    <div class="num" id="gn-${k}">--</div><div class="gl">${l}<b id="gs-${k}">&nbsp;</b></div></div>`).join("");
+})();
+const gNow = {};
+function gauge(k, frac, num, sub = "", lvl = "") {
+  const g = $("g-" + k); if (!g) return;
+  frac = Math.max(0, Math.min(1, frac || 0));
+  g.querySelector(".arc").setAttribute("stroke-dasharray", `${Math.max(0.001, GL * frac)} ${GC}`);
+  g.className = "g" + (lvl ? " " + lvl : "");
+  $("gs-" + k).textContent = sub || "\u00a0";
+  const n = $("gn-" + k);
+  if (typeof num === "number") {                       // count up/down smoothly
+    const from = gNow[k] ?? 0, to = num, t0 = performance.now(); gNow[k] = to;
+    const step = (t) => { const p = Math.min(1, (t - t0) / 700), v = Math.round(from + (to - from) * (1 - Math.pow(1 - p, 3)));
+      n.innerHTML = v + "<small>%</small>"; if (p < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  } else n.innerHTML = num;
+}
+const fmtB = (b) => b >= 1e12 ? (b / 1e12).toFixed(1) + " TB" : b >= 1e9 ? Math.round(b / 1e9) + " GB" : b >= 1e6 ? Math.round(b / 1e6) + " MB" : Math.round((b || 0) / 1e3) + " KB";
+const fmtR = (b) => b >= 1e6 ? (b / 1e6).toFixed(1) + "M" : b >= 1e3 ? Math.round(b / 1e3) + "K" : (b || 0) + "B";
+let lowWarned = false;
+function renderVitals(s) {
+  gauge("cpu", s.cpu / 100, s.cpu, s.cpu > 85 ? "UNDER LOAD" : "LOAD", s.cpu > 92 ? "crit" : s.cpu > 80 ? "warn" : "");
+  gauge("mem", s.mem / 100, s.mem, "PRESSURE", s.mem > 92 ? "crit" : s.mem > 82 ? "warn" : "");
+  const th = { nominal: [.22, "COOL"], fair: [.5, "WARM"], serious: [.78, "HOT"], critical: [1, "CRIT"] }[s.thermal] || [.22, "COOL"];
+  gauge("therm", th[0], th[1], (s.thermal || "nominal").toUpperCase(), s.thermal === "critical" ? "crit" : s.thermal === "serious" ? "warn" : "");
+  if (s.bat) gauge("pwr", s.bat / 100, +s.bat, s.charging ? "CHARGING ⚡" : "ON BATTERY", !s.charging && s.bat < 10 ? "crit" : !s.charging && s.bat < 20 ? "warn" : "");
+  else gauge("pwr", 1, "AC", "MAINS");
+  const rate = (s.netDown || 0) + (s.netUp || 0);
+  gauge("net", Math.log10(1 + rate) / 8, `<span style="font-size:12px">↓${fmtR(s.netDown)}</span><span class="num2">↑${fmtR(s.netUp)}/S</span>`, rate > 1e3 ? "ACTIVE" : "IDLE");
+  if (s.diskTotal) {
+    const used = Math.round((1 - s.diskFree / s.diskTotal) * 100);
+    gauge("disk", used / 100, used, fmtB(s.diskFree) + " FREE", s.lowDisk ? (s.diskFree < 8e9 ? "crit" : "warn") : "");
+  }
+  $("lowdisk").classList.toggle("on", !!s.lowDisk);
+  $("lowdisk-t").textContent = `⚠ STORAGE LOW · ${fmtB(s.diskFree)} LEFT`;
+  if (s.lowDisk && !lowWarned) { lowWarned = true; setTimeout(() => toast("⚠ STORAGE LOW · " + fmtB(s.diskFree) + " LEFT"), 1500); }
+  setVal("v-cache", s.caches ? fmtB(s.caches) : "~0 MB");
+  const lc = (s.lastClean || "").split("|");
+  setVal("v-clean", lc[0] ? lc[0] + (lc[1] ? " · " + fmtB(+lc[1]) : "") : "NEVER", lc[0] ? "" : "off");
+}
+
 function setDot(id, state) { const d = $(id); if (d) d.className = "dot" + (state === true ? " on" : state === "amb" ? " amb" : ""); }
 function setVal(id, txt, cls = "") { const v = $(id); if (v) { v.textContent = txt; v.className = "val" + (cls ? " " + cls : ""); } }
 window.jarvisStatus = (s) => {
   S = s;
-  $("m-cpu").style.width = s.cpu + "%"; setVal("v-cpu", s.cpu + "%", s.cpu > 85 ? "warn" : "");
-  $("m-mem").style.width = s.mem + "%"; setVal("v-mem", s.mem + "%", s.mem > 85 ? "warn" : "");
-  $("m-bat").style.width = (s.bat || 0) + "%"; setVal("v-bat", s.bat ? s.bat + "%" + (s.charging ? " ⚡" : "") : "AC", s.bat && s.bat < 20 && !s.charging ? "warn" : "");
+  renderVitals(s);
   setVal("v-up", (s.uptime || "--").toUpperCase());
   setDot("d-voice", !s.muted); setVal("v-voice", s.muted ? "MUTED" : (s.speak === "always" ? "ALL REPLIES" : "⌘J REPLIES"), s.muted ? "off" : "");
   setDot("d-eng", s.kokoro ? true : "amb"); setVal("v-eng", (s.engine || "").toUpperCase() + (s.kokoro ? " · LIVE" : " · STANDBY"));
@@ -829,7 +910,7 @@ window.jarvisStatus = (s) => {
   }
   setDot("d-orb", !s.orbHidden); setVal("v-orb", s.orbHidden ? "HIDDEN" : s.orbPinned ? "ALWAYS ON" : "WHEN WORKING", s.orbHidden ? "off" : "");
   setDot("d-per", s.persona); setVal("v-per", s.persona ? T.acro : "DEFAULT", s.persona ? "" : "off");
-  const sw = { mute: s.muted, kfx: s.kfx === "on", orbpin: s.orbPinned, wake: s.wake, gestures: s.gestures, presence: s.presence, startup: s.startup, briefing: s.briefing };
+  const sw = { mute: s.muted, kfx: s.kfx === "on", orbpin: s.orbPinned, wake: s.wake, gestures: s.gestures, presence: s.presence, startup: s.startup, briefing: s.briefing, autoclean: s.autoclean };
   renderLive(s);
   document.querySelectorAll("[data-sw]").forEach(e => e.classList.toggle("on", !!sw[e.dataset.sw]));
   const seg = { speak: s.speak, show: s.show, orb: s.orbHidden ? "hide" : "show", wallpaper: s.darkWp ? "dark" : "normal" };

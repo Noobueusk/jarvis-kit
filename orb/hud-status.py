@@ -15,7 +15,36 @@ for line in read("voice.conf").splitlines():
         k, v = line.split("=", 1); conf[k.strip()] = v.strip()
 procs = run("ps", "-axo", "command")
 ncpu = int(run("sysctl", "-n", "hw.ncpu") or 1)
-load = float((run("sysctl", "-n", "vm.loadavg").split() or ["{", "0"])[1])
+# ---- vitals: CPU, thermal, network, storage
+cpu = 0.0
+for x in run("ps", "-A", "-o", "%cpu").split()[1:]:
+    try: cpu += float(x.replace(",", "."))
+    except ValueError: pass
+cpu = min(100, int(cpu / ncpu))
+thermal = read("thermal", "nominal") or "nominal"          # written by the orb app (ProcessInfo.thermalState)
+rx = tx = 0
+for line in run("netstat", "-ib").splitlines():
+    c = line.split()
+    if len(c) >= 10 and c[0].startswith("en") and c[2].startswith("<Link"):
+        try: rx += int(c[6]); tx += int(c[9])
+        except ValueError: pass
+now = time.time(); down = up_ = 0
+try:
+    t0, r0, x0 = map(float, read("net-prev").split())
+    if 0 < now - t0 < 30 and rx >= r0 and tx >= x0: down, up_ = int((rx - r0) / (now - t0)), int((tx - x0) / (now - t0))
+except ValueError: pass
+try: open(os.path.join(D, "net-prev"), "w").write(f"{now} {rx} {tx}")
+except OSError: pass
+st = os.statvfs("/System/Volumes/Data" if os.path.isdir("/System/Volumes/Data") else "/")
+dtotal, dfree = st.f_blocks * st.f_frsize, st.f_bavail * st.f_frsize
+lowdisk = dfree < 20e9 or dfree / dtotal < 0.10
+cs = os.path.join(D, "caches-size")                         # reclaimable cache size, refreshed every 30 min in the background
+if not os.path.exists(cs) or now - os.path.getmtime(cs) > 1800:
+    subprocess.Popen(["/bin/sh", "-c", 'du -sk "$HOME/Library/Caches" "$HOME/Library/Logs" 2>/dev/null | awk \'{s+=$1} END {print s*1024}\' > "$HOME/.claude/orb/caches-size"'],
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+try: caches = int(read("caches-size", "0") or 0)
+except ValueError: caches = 0
+lastclean = read("cleanup-last")
 m = re.search(r"free percentage: (\d+)%", run("memory_pressure"))
 batt = run("pmset", "-g", "batt")
 bm = re.search(r"(\d+)%", batt)
@@ -44,7 +73,8 @@ print(json.dumps({
     "orbHidden": f("orb-hidden"), "orbPinned": f("orb-always"),
     "bot": "orb/discord/bot.py" in procs, "inCall": f("discord/in-call"), "discordSetup": f("discord/config.json"),
     "kokoro": "orb/kokoro/kserver.py" in procs, "darkWp": read("wallpaper-mode") == "dark",
-    "cpu": min(100, int(load / ncpu * 100)), "mem": 100 - int(m.group(1)) if m else 0,
+    "cpu": cpu, "thermal": thermal, "netDown": down, "netUp": up_,
+    "diskTotal": dtotal, "diskFree": dfree, "lowDisk": lowdisk, "caches": caches, "lastClean": lastclean, "autoclean": f("autoclean-on"), "mem": 100 - int(m.group(1)) if m else 0,
     "bat": bm.group(1) if bm else "", "charging": "AC Power" in batt, "uptime": up.group(1).strip() if up else "",
     "killed": f("killed"), "persona": "jarvis" in (read("../CLAUDE.md").lower()),
     "theme": read("hud-theme", "jarvis") or "jarvis",

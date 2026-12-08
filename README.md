@@ -36,6 +36,7 @@ Talk to Claude with ⌘J, type to it with ⌘T, and hear it answer. A 3D orb in 
 | 🕐 **HUD widgets** | Clock, weather, your next event, and now playing (Music or Spotify) with controls. |
 | ✋ **Hand gestures** | Optional, camera. While the HUD is open: swipe to change tabs, move your hand to steer the 3D view, pinch to talk. |
 | 👋 **Welcome-back greeting** | Optional, camera. When you've been away for 5+ minutes and sit back down, Jarvis welcomes you back. |
+| 📊 **System vitals** | Six animated 3D gauges in the HUD: CPU, memory, thermal state, battery, network speed and storage. Warns you when storage runs low, clears app caches in one click (or by saying *"clean up storage"*), and can do it automatically once a month. Ask *"system status"* for a spoken report. |
 | 🔘 **Menu bar icon** | A small orb in your menu bar. Use it to hide or show the orb, or to open the HUD. |
 | 🎙️ **⌘J voice commands** | Press ⌘J and speak. Speech is transcribed on your Mac and sent to Claude automatically. You don't need to open the window. |
 | ⌨️ **⌘T quick text** | A floating text box that sends straight to Claude from any app. |
@@ -49,6 +50,7 @@ Talk to Claude with ⌘J, type to it with ⌘T, and hear it answer. A 3D orb in 
 ### 🔒 Privacy of the optional features
 
 - **Wake word:** while it's on, the microphone is open (macOS shows the orange mic dot). Speech is recognised on your Mac and nothing is recorded or saved.
+- **Cache cleanup:** only empties `~/Library/Caches` and `~/Library/Logs`, which apps rebuild on their own. It never touches your documents, downloads, photos or the Trash. Monthly auto-cleanup is off until you switch it on, and it waits until you've stepped away from the Mac.
 - **Camera (gestures, welcome-back):** the camera runs only while the HUD is open with gestures on, or while you're away with the greeting on. Frames are analysed on your Mac and never saved. It only detects *a* face, it doesn't identify anyone.
 - **Weather** comes from wttr.in, which estimates your city from your IP address.
 - **"What's on my screen"** saves a screenshot in `~/.claude/orb/screens` (the last 5 are kept) and gives Claude its path.

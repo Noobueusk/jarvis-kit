@@ -179,6 +179,14 @@ enum Commands {
         // briefing
         if t == "good morning" || has("briefing") || has("brief me") { Briefing.shared.run(app, greeting: t == "good morning"); return true }
 
+        // system vitals
+        if ["system status", "systems status", "status report", "how's my mac", "hows my mac", "how is my mac", "vitals", "diagnostics"].contains(where: has) {
+            jarvisSay(Vitals.shared.report()); return true
+        }
+        if ["clean up storage", "clean up my storage", "clean my mac", "clear the cache", "clear cache", "free up space", "free up storage", "clean up space"].contains(where: has) {
+            jarvisSay("Clearing caches now, sir."); hudAction("cleanup"); return true
+        }
+
         // screen awareness
         let screenAsk = ["my screen", "on screen", "the screen", "this error", "this window", "this page"].contains(where: has)
             || ["whats this", "what is this", "look at this", "explain this", "read this", "what am i looking at"].contains(where: { t.hasPrefix($0) })
@@ -484,6 +492,59 @@ final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
 }
 
 // ---- wiring: called once from applicationDidFinishLaunching
+// ---------------------------------------------------------------- system vitals
+// Writes the thermal state for the HUD, warns once a day when storage runs low,
+// and runs the monthly cache cleanup when autoclean-on is set.
+final class Vitals {
+    static let shared = Vitals()
+    func volume() -> (free: Double, total: Double) {
+        let path = FileManager.default.fileExists(atPath: "/System/Volumes/Data") ? "/System/Volumes/Data" : "/"
+        let a = (try? FileManager.default.attributesOfFileSystem(forPath: path)) ?? [:]
+        return ((a[.systemFreeSize] as? NSNumber)?.doubleValue ?? 0, (a[.systemSize] as? NSNumber)?.doubleValue ?? 1)
+    }
+    func thermal() -> String {
+        switch ProcessInfo.processInfo.thermalState { case .fair: return "fair"; case .serious: return "serious"; case .critical: return "critical"; default: return "nominal" }
+    }
+    func writeThermal() { try? thermal().write(to: orbFile("thermal"), atomically: true, encoding: .utf8) }
+    func today() -> String { let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"; return f.string(from: Date()) }
+    func gb(_ b: Double) -> String { b >= 1e9 ? String(format: "%.0f gigabytes", b / 1e9) : String(format: "%.0f megabytes", b / 1e6) }
+
+    func check() {
+        writeThermal()
+        let v = volume()
+        let low = v.free < 20e9 || v.free / v.total < 0.10
+        let warned = (try? String(contentsOf: orbFile("storage-warned"), encoding: .utf8))?.trimmingCharacters(in: .whitespacesAndNewlines)
+        if low && warned != today() {
+            try? today().write(to: orbFile("storage-warned"), atomically: true, encoding: .utf8)
+            jarvisSay("Sir, storage is running low. \(gb(v.free)) remaining. Say clean up storage and I'll clear the caches.")
+        }
+        // monthly maintenance
+        if orbFlag("autoclean-on") {
+            let last = ((try? String(contentsOf: orbFile("cleanup-last"), encoding: .utf8)) ?? "").split(separator: "|").first.map(String.init) ?? ""
+            let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"
+            let age = f.date(from: last).map { Date().timeIntervalSince($0) } ?? .infinity
+            if age > 30 * 86400 && userIdleSeconds() > 120 { hudAction("cleanup", "auto") }   // wait until you step away
+        }
+    }
+
+    func report() -> String {
+        let v = volume()
+        let pct = Int((1 - v.free / v.total) * 100)
+        let batt = (try? shell("/usr/bin/pmset", "-g", "batt")) ?? ""
+        let b = batt.range(of: #"\d+%"#, options: .regularExpression).map { String(batt[$0]) }
+        var parts = ["All systems nominal, sir."]
+        if thermal() != "nominal" { parts[0] = "Systems are running \(thermal()), sir." }
+        parts.append("Storage is \(pct) percent used, \(gb(v.free)) free.")
+        if let b { parts.append("Battery at \(b)" + (batt.contains("AC Power") ? ", charging." : ".")) }
+        return parts.joined(separator: " ")
+    }
+    func shell(_ a: String...) throws -> String {
+        let p = Process(), o = Pipe(); p.executableURL = URL(fileURLWithPath: a[0]); p.arguments = Array(a.dropFirst()); p.standardOutput = o
+        try p.run(); p.waitUntilExit()
+        return String(data: o.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+    }
+}
+
 final class Extras {
     static var shared: Extras?
     let wake: WakeWord, camera: Camera
@@ -495,6 +556,10 @@ final class Extras {
         Extras.shared = self
         Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { _ in Briefing.shared.check(app) }
         Timer.scheduledTimer(withTimeInterval: 300, repeats: true) { _ in Calendar2.shared.writeCache() }
+        Vitals.shared.writeThermal()
+        Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { _ in Vitals.shared.writeThermal() }
+        Timer.scheduledTimer(withTimeInterval: 600, repeats: true) { _ in Vitals.shared.check() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 60) { Vitals.shared.check() }
         DispatchQueue.main.asyncAfter(deadline: .now() + 3) { Calendar2.shared.writeCache(); hudAction("weather") }
         // scriptable commands: echo "filming mode" > ~/.claude/orb/jarvis-cmd  (same as saying it)
         Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { _ in
