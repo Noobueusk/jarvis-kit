@@ -93,7 +93,7 @@ final class Listener {
         let input = engine.inputNode
         let fmt = input.outputFormat(forBus: 0)
         guard fmt.sampleRate > 0, fmt.channelCount > 0 else { app?.flash("NO MICROPHONE FOUND"); return }
-        input.installTap(onBus: 0, bufferSize: 1024, format: fmt) { buf, _ in req.append(buf) }
+        input.installTap(onBus: 0, bufferSize: 1024, format: fmt) { buf, _ in req.append(buf); Levels.mic = rmsLevel(buf) }
         engine.prepare()
         do { try engine.start() } catch { app?.flash("MIC ERROR"); return }
         listening = true
@@ -128,6 +128,7 @@ final class Listener {
         request?.endAudio(); task?.cancel(); task = nil; request = nil
         if let k = escKey { UnregisterEventHotKey(k); escKey = nil }
         listening = false
+        Levels.mic = 0
     }
 
     func cancel() { stopAudio(); app?.endListening() }
@@ -137,7 +138,8 @@ final class Listener {
         let text = transcript.trimmingCharacters(in: .whitespacesAndNewlines)
         stopAudio(); app?.endListening()
         let said = text.lowercased().filter { $0.isLetter }
-        if said == "killswitch" || said == "jarviskillswitch" { engageKillswitch(); return }
+        if said == "killswitch" || said == "jarviskillswitch" || said == "ultronkillswitch" { engageKillswitch(); return }
+        if let a = app, Commands.handle(text, app: a) { return }      // routines, protocols, screen, briefing, themes
         if !text.isEmpty { send(text) }
     }
 

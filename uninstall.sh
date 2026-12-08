@@ -9,5 +9,6 @@ M="$HOME/.claude/CLAUDE.md"
 [ -f "$M" ] && python3 -c "
 import re,sys; s=open(sys.argv[1]).read()
 open(sys.argv[1],'w').write(re.sub(r'\n*<!-- jarvis-persona:start -->.*?<!-- jarvis-persona:end -->\n*','\n',s,flags=re.S).strip()+'\n')" "$M"
+rm -f "$HOME/Library/LaunchAgents/local.claude.orb.login.plist"   # startup sequence
 rm -rf "$HOME/.claude/orb"
 echo "Jarvis removed. (Remove 'Claude Orb' from Privacy & Security → Accessibility yourself if you like.)"

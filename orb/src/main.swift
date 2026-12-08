@@ -1,4 +1,6 @@
 import Cocoa
+import Speech
+import AVFoundation
 import QuartzCore
 
 // Claude Orb v2: an arc-reactor style HUD orb, click-through, bottom-right.
@@ -464,6 +466,7 @@ final class App: NSObject, NSApplicationDelegate {
         orb = Orb3DView(frame: NSRect(origin: .zero, size: size))
         win.contentView = orb
         orbMenu = OrbMenu(app: self)
+        _ = Extras(app: self)                 // wake word, commands, briefing, camera, voice pulse
         orb.onDoubleClick = { [weak self] in self?.fullHUD.toggle() }
         fullHUD.onSend = { [weak self] t in
             let l = t.lowercased().trimmingCharacters(in: .whitespaces)
@@ -477,6 +480,14 @@ final class App: NSObject, NSApplicationDelegate {
             switch a {
             case "killswitch": self.fullHUD.close(); self.listener.engageKillswitch()
             case "replyclose": self.replyBox.close()
+            case "briefnow": Briefing.shared.run(self)
+            case "protocolrun": Commands.runProtocol(v, self)
+            case "routine": Commands.routine(v, self)
+            case "screen": Commands.askAboutScreen("What's on my screen right now? Give me a short summary.", self)
+            case "calendar": Calendar2.shared.writeCache(); DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { self.fullHUD.pushStatus() }
+            case "wake":
+                self.fullHUD.runAction(a, v)
+                if v == "on" { SFSpeechRecognizer.requestAuthorization { _ in }; AVCaptureDevice.requestAccess(for: .audio) { _ in } }
             case "type": self.fullHUD.close(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { self.textBox.open() }
             case "orb":
                 if (v == "hide") != (self.orbMenu?.isHidden ?? false) { self.orbMenu?.toggleOrb() }

@@ -27,6 +27,15 @@ Talk to Claude with ⌘J, type to it with ⌘T, and hear it answer. A 3D orb in 
 | 🖐️ **Grab it** | Drag to spin it in 3D. ⌥-drag to move it anywhere. Scroll or pinch to resize it. ⌥-double-click to reset it. |
 | 🖥️ **Full-screen 3D HUD** | Double-click the orb for a cinematic J.A.R.V.I.S. display: a 3D orb in gyroscope rings over a glowing holographic floor, with a camera that tilts as you move the mouse. It has a live status line, a replies panel, a text box and a mic button. |
 | 🎛️ **HUD control deck** | Every feature in one place. **Systems**: live CPU, memory, battery, and the state of the voice, Discord bot and orb. **Voice**: mute, pick a voice, switch the AI effect, test it. **Orb**: show or hide it, choose when the reply panel opens, switch to a dark filming wallpaper. **Discord**: leave the call, restart the bot. **Tools**: talk, type, text a reply to your phone, plus a shortcut cheat sheet. A hold-to-engage killswitch sits at the bottom. |
+| 🎨 **Themes** | Jarvis blue, Iron Man red and gold, Stealth white, and Ultron purple. Ultron renames everything to U.L.T.R.O.N. Switch from the HUD or by voice ("ultron theme"). |
+| 👂 **"Hey Jarvis" wake word** | Optional. Say "Jarvis" and then your command, no keys needed. Recognition runs on your Mac. |
+| 🌊 **Voice-reactive orb** | The orb and HUD pulse with your real voice while you talk and with Jarvis's voice while he answers. |
+| 🗣️ **Voice commands** | Handled instantly on your Mac: "filming mode", "work mode", "back to normal", "… protocol" (party, lockdown, stealth, override, clean slate, or any name), "what's on my screen", "briefing", "iron man theme". |
+| ☀️ **Morning briefing** | Weather, today's calendar and battery, shown on the HUD and spoken at a time you choose. |
+| 🚀 **Startup sequence** | Optional. At login the HUD boots with a systems check and Jarvis greets you with your briefing. |
+| 🕐 **HUD widgets** | Clock, weather, your next event, and now playing (Music or Spotify) with controls. |
+| ✋ **Hand gestures** | Optional, camera. While the HUD is open: swipe to change tabs, move your hand to steer the 3D view, pinch to talk. |
+| 👋 **Welcome-back greeting** | Optional, camera. When you've been away for 5+ minutes and sit back down, Jarvis welcomes you back. |
 | 🔘 **Menu bar icon** | A small orb in your menu bar. Use it to hide or show the orb, or to open the HUD. |
 | 🎙️ **⌘J voice commands** | Press ⌘J and speak. Speech is transcribed on your Mac and sent to Claude automatically. You don't need to open the window. |
 | ⌨️ **⌘T quick text** | A floating text box that sends straight to Claude from any app. |
@@ -35,6 +44,17 @@ Talk to Claude with ⌘J, type to it with ⌘T, and hear it answer. A 3D orb in 
 | 🛑 **Killswitch** | `/killswitch` stops Claude's running task and shuts everything down. `/launch` brings it back. |
 | 📱 **Discord (optional)** | Chat with Jarvis from your phone: text, voice messages, or a live voice conversation in a voice channel. See **[docs/DISCORD.md](docs/DISCORD.md)**. |
 | 🎩 **J.A.R.V.I.S. persona** | Optional. Claude answers calmly, concisely, with dry wit, and calls you "sir". |
+
+
+### 🔒 Privacy of the optional features
+
+- **Wake word:** while it's on, the microphone is open (macOS shows the orange mic dot). Speech is recognised on your Mac and nothing is recorded or saved.
+- **Camera (gestures, welcome-back):** the camera runs only while the HUD is open with gestures on, or while you're away with the greeting on. Frames are analysed on your Mac and never saved. It only detects *a* face, it doesn't identify anyone.
+- **Weather** comes from wttr.in, which estimates your city from your IP address.
+- **"What's on my screen"** saves a screenshot in `~/.claude/orb/screens` (the last 5 are kept) and gives Claude its path.
+- Everything is **off by default** except the voice-reactive orb, themes and widgets. Turn things on in the HUD's **AUTO** and **TODAY** tabs.
+
+You can also script any voice command: `echo "filming mode" > ~/.claude/orb/jarvis-cmd`.
 
 ---
 

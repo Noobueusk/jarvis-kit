@@ -10,4 +10,8 @@
 <key>LSMinimumSystemVersion</key><string>13.0</string>
 <key>NSMicrophoneUsageDescription</key><string>Claude Orb listens when you press Command-J so you can speak commands to Claude.</string>
 <key>NSSpeechRecognitionUsageDescription</key><string>Claude Orb turns what you say after Command-J into text for Claude, on this Mac.</string>
+<key>NSCameraUsageDescription</key><string>Jarvis uses the camera only while you turn on hand gestures or the welcome-back greeting. Frames are analysed on this Mac and never saved.</string>
+<key>NSCalendarsUsageDescription</key><string>Jarvis reads today's events for your briefing and the HUD calendar.</string>
+<key>NSCalendarsFullAccessUsageDescription</key><string>Jarvis reads today's events for your briefing and the HUD calendar.</string>
+<key>NSAppleEventsUsageDescription</key><string>Jarvis shows and controls what's playing in Music or Spotify, and runs your routines.</string>
 </dict></plist>

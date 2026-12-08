@@ -298,6 +298,14 @@ final class Orb3DView: NSView {
             if hypot(self.spinVel.x, self.spinVel.y) < 0.05 { t.invalidate() }
         }
     }
+    /// Voice pulse: swell slightly with the live audio level (0-1).
+    private var pulseLv: CGFloat = 0
+    func pulse(_ level: CGFloat) {
+        pulseLv += (level - pulseLv) * 0.35
+        guard world.action(forKey: "boot") == nil else { return }
+        let s = zoom * (1 + pulseLv * 0.12)
+        world.scale = SCNVector3(s, s, s)
+    }
     func setZoom(_ z: CGFloat) {
         zoom = min(1.5, max(0.5, z))
         world.removeAction(forKey: "boot")

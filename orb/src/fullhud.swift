@@ -25,6 +25,16 @@ final class FullHUD: NSObject, WKScriptMessageHandler {
 
     func toggle() { isOpen ? close() : open() }
 
+    /// Run JavaScript in the HUD page (no-op when closed).
+    func js(_ code: String) { web?.evaluateJavaScript(code, completionHandler: nil) }
+    private var levelTimer: Timer?
+    private var bootPending = false
+
+    func open(boot: Bool) {
+        if isOpen { if boot { js("window.jarvisBoot && jarvisBoot()") }; return }
+        bootPending = boot; open()
+    }
+
     func open() {
         let page = dir.appendingPathComponent("hud/index.html")
         guard FileManager.default.fileExists(atPath: page.path) else { return }
@@ -56,6 +66,11 @@ final class FullHUD: NSObject, WKScriptMessageHandler {
         timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in self?.push() }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in self?.push(); self?.pushStatus() }
         statusTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in self?.pushStatus() }
+        if bootPending { bootPending = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in self?.js("window.jarvisBoot && jarvisBoot()") } }
+        // live voice levels (your mic while listening, Jarvis while speaking) at 30 fps
+        levelTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 30, repeats: true) { [weak self] _ in
+            self?.js(String(format: "window.jarvisLevel && jarvisLevel(%.3f, %.3f)", Levels.mic, Levels.speech()))
+        }
     }
 
     /// Send the live orb state and the latest reply to the page.
@@ -71,10 +86,10 @@ final class FullHUD: NSObject, WKScriptMessageHandler {
 
     /// Run hud-status.sh off the main thread and hand its JSON to the page.
     func pushStatus() {
-        let script = dir.appendingPathComponent("hud-status.sh").path
+        let script = dir.appendingPathComponent("hud-status.py").path
         DispatchQueue.global(qos: .utility).async { [weak self] in
             let p = Process(), pipe = Pipe()
-            p.executableURL = URL(fileURLWithPath: "/bin/sh"); p.arguments = [script]; p.standardOutput = pipe
+            p.executableURL = URL(fileURLWithPath: "/usr/bin/python3"); p.arguments = [script]; p.standardOutput = pipe
             guard (try? p.run()) != nil else { return }
             let data = pipe.fileHandleForReading.readDataToEndOfFile(); p.waitUntilExit()
             guard let json = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines), json.hasPrefix("{") else { return }
@@ -102,6 +117,7 @@ final class FullHUD: NSObject, WKScriptMessageHandler {
     func close() {
         timer?.invalidate(); timer = nil
         statusTimer?.invalidate(); statusTimer = nil
+        levelTimer?.invalidate(); levelTimer = nil
         guard let w = win else { return }
         win = nil
         NSAnimationContext.runAnimationGroup({ $0.duration = 0.25; w.animator().alphaValue = 0 }) { [weak self] in
