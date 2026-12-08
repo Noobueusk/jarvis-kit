@@ -9,10 +9,12 @@
 Config: ~/.claude/orb/discord/config.json  {"token": "..."}   (chmod 600, never printed)
 Commands in DM:  !ping  (is Jarvis online)
 """
-import array, asyncio, collections, json, os, re, threading, time, wave
+import array, asyncio, sys, collections, json, os, re, threading, time, wave
 import av, davey, discord
 from discord.ext import voice_recv
 import voice
+sys.path.insert(0, os.path.expanduser("~/.claude/orb"))
+from summary import spoken
 
 D = os.path.expanduser("~/.claude/orb")
 INBOX, OUTBOX = os.path.join(D, "discord-inbox"), os.path.join(D, "discord-outbox")
@@ -220,7 +222,11 @@ async def outbox_loop():
                 if name.startswith("reply") and waiting:
                     msg = waiting.popleft()
                     if msg is CALL:                            # answer the call out loud
-                        if vc and vc.is_connected(): client.loop.create_task(speak_in_call(text))
+                        if vc and vc.is_connected():
+                            say = spoken(text, "in your messages")
+                            if say != text:                    # summarised: the full reply goes to your DMs
+                                for part in chunks(text): await owner.send(part)
+                            client.loop.create_task(speak_in_call(say))
                         else:
                             for part in chunks(text): await owner.send(part)
                         continue
@@ -228,11 +234,11 @@ async def outbox_loop():
                         if i == 0: await msg.reply(part, mention_author=False)
                         else: await msg.channel.send(part)
                     if vc and vc.is_connected():               # in a call: say the reply there
-                        client.loop.create_task(speak_in_call(text))
+                        client.loop.create_task(speak_in_call(spoken(text, "in the chat")))
                     elif name.endswith(".voice.txt"):          # they spoke: answer out loud too
                         try:
                             async with msg.channel.typing():
-                                ogg, secs, wf = await voice.render(text)
+                                ogg, secs, wf = await voice.render(spoken(text, "in my message"))
                             await voice.send_voice_message(cfg["token"], msg.channel.id, ogg, secs, wf, msg.id)
                         except Exception as e:
                             log("voice reply failed: %r" % e)

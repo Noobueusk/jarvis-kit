@@ -37,6 +37,8 @@ Talk to Claude with ⌘J, type to it with ⌘T, and hear it answer. A 3D orb in 
 | ✋ **Hand gestures** | Optional, camera. While the HUD is open: swipe to change tabs, move your hand to steer the 3D view, pinch to talk. |
 | 👋 **Welcome-back greeting** | Optional, camera. When you've been away for 5+ minutes and sit back down, Jarvis welcomes you back. |
 | 📊 **System vitals** | Six animated 3D gauges in the HUD: CPU, memory, thermal state, battery, network speed and storage. Warns you when storage runs low, clears app caches in one click (or by saying *"clean up storage"*), and can do it automatically once a month. Ask *"system status"* for a spoken report. |
+| 🗣️ **Spoken summaries** | When Jarvis talks, on your Mac, in Discord calls or in voice notes, he says a short summary: the headline, what it covers and any question for you. The full reply stays on screen, and in a call it's sent to your DMs. Switch to full replies in the HUD's VOICE tab. |
+| 🎧 **Whisper voice recognition** | Optional. Local Whisper (free, open source) transcribes your Discord voice notes and call speech. It's far better than Apple's recogniser with accents and poor call audio. Install with `sh ~/.claude/orb/whisper/install-whisper.sh` (~500 MB). It runs only on your Mac, and Apple's recogniser is the fallback. |
 | 🔘 **Menu bar icon** | A small orb in your menu bar. Use it to hide or show the orb, or to open the HUD. |
 | 🎙️ **⌘J voice commands** | Press ⌘J and speak. Speech is transcribed on your Mac and sent to Claude automatically. You don't need to open the window. |
 | ⌨️ **⌘T quick text** | A floating text box that sends straight to Claude from any app. |

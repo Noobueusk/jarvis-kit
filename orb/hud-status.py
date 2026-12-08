@@ -68,7 +68,7 @@ end if
 return ""''').strip().split("|")
     if len(out) >= 4: music = {"app": out[0], "state": out[1], "title": out[2], "artist": "|".join(out[3:])}
 print(json.dumps({
-    "muted": f("voice-off"), "speak": conf.get("speak", "voice-only"), "show": conf.get("show", "orb-only"),
+    "muted": f("voice-off"), "speak": conf.get("speak", "voice-only"), "spoken": conf.get("spoken", "summary"), "show": conf.get("show", "orb-only"),
     "kvoice": conf.get("kokoro_voice", ""), "kfx": conf.get("kokoro_effects", "on"), "engine": conf.get("engine", "local"),
     "orbHidden": f("orb-hidden"), "orbPinned": f("orb-always"),
     "bot": "orb/discord/bot.py" in procs, "inCall": f("discord/in-call"), "discordSetup": f("discord/config.json"),

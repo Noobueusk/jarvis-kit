@@ -7,6 +7,7 @@ case "$1" in
   speak)     case "$2" in voice-only|always) setconf speak "$2";; esac ;;
   show)      case "$2" in orb-only|always) setconf show "$2";; esac ;;
   kvoice)    case "$2" in am_michael|am_fenrir|am_puck|bm_george|bm_lewis|bm_daniel|bm_fable) setconf kokoro_voice "$2";; esac ;;
+  spoken)    case "$2" in summary|full) setconf spoken "$2";; esac ;;
   kfx)       case "$2" in on|off) setconf kokoro_effects "$2";; esac ;;
   testvoice)
     v=$(sed -n 's/^kokoro_voice=//p' "$c"); s=$(sed -n 's/^kokoro_speed=//p' "$c"); fx=$(sed -n 's/^kokoro_effects=//p' "$c")

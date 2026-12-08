@@ -29,10 +29,11 @@ say_step "Installing files to $D"
 pgrep -x ClaudeOrb >/dev/null && pkill -x ClaudeOrb || true
 mkdir -p "$D/src" "$D/bin" "$D/kokoro" "$D/hud" "$D/discord" "$HOME/.claude/commands"
 cp "$KIT"/orb/src/* "$D/src/"
-for f in build.sh orb.sh killswitch.sh killhook.py speak.py turn.py kokorosay.py fishsay.py textme.sh discordme.sh hud-action.sh hud-status.py make-sfx.py; do cp "$KIT/orb/$f" "$D/"; done
+for f in build.sh orb.sh killswitch.sh killhook.py speak.py summary.py turn.py kokorosay.py fishsay.py textme.sh discordme.sh hud-action.sh hud-status.py make-sfx.py; do cp "$KIT/orb/$f" "$D/"; done
 cp -R "$KIT"/orb/hud/. "$D/hud/"
 cp "$KIT"/orb/discord/*.py "$KIT"/orb/discord/*.sh "$D/discord/"; chmod +x "$D"/discord/*.sh
 cp "$KIT"/orb/kokoro/*.py "$D/kokoro/"
+mkdir -p "$D/whisper"; cp "$KIT"/orb/whisper/*.py "$KIT"/orb/whisper/*.sh "$D/whisper/"
 [ -f "$D/voice.conf" ] && echo "Keeping your existing voice.conf" || cp "$KIT/orb/voice.conf" "$D/"
 chmod +x "$D"/*.sh "$D"/*.py
 rm -f "$D/killed"; printf idle > "$D/state"

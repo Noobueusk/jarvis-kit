@@ -202,6 +202,11 @@ final class Listener {
             let req = SFSpeechURLRecognitionRequest(url: url)
             req.shouldReportPartialResults = false
             req.requiresOnDeviceRecognition = onDevice
+            req.taskHint = .dictation
+            // words you say to Jarvis a lot: biases the recogniser toward them instead of sound-alikes
+            req.contextualStrings = ["Jarvis", "Ultron", "GitHub", "push it", "update", "update GitHub", "Discord", "HUD", "Claude",
+                                     "killswitch", "protocol", "theme", "briefing", "storage", "clean up", "system status",
+                                     "keep awake", "wallpaper", "TikTok", "Kokoro", "summary", "release", "commit"]
             var done = false
             let next: (String?) -> Void = { text in
                 if done { return }; done = true
@@ -217,7 +222,26 @@ final class Listener {
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 45) { next(nil) }   // never get stuck
         }
-        pass(onDevice: rec.supportsOnDeviceRecognition)
+        // Whisper first, if installed (local, far better with accents and call audio); Apple's recogniser as fallback
+        let wclient = home.appendingPathComponent(".claude/orb/whisper/wclient.py")
+        guard fm.fileExists(atPath: home.appendingPathComponent(".claude/orb/whisper/venv/bin/python").path),
+              fm.fileExists(atPath: wclient.path) else { pass(onDevice: rec.supportsOnDeviceRecognition); return }
+        DispatchQueue.global().async {
+            let p = Process(), out = Pipe()
+            p.executableURL = URL(fileURLWithPath: "/usr/bin/python3")
+            p.arguments = [wclient.path, url.path]; p.standardOutput = out; p.standardError = FileHandle.nullDevice
+            var text = ""
+            if (try? p.run()) != nil {
+                let killer = DispatchWorkItem { if p.isRunning { p.terminate() } }
+                DispatchQueue.global().asyncAfter(deadline: .now() + 50, execute: killer)
+                let data = out.fileHandleForReading.readDataToEndOfFile(); p.waitUntilExit(); killer.cancel()
+                if p.terminationStatus == 0 { text = (String(data: data, encoding: .utf8) ?? "").trimmingCharacters(in: .whitespacesAndNewlines) }
+            }
+            DispatchQueue.main.async {
+                if !text.isEmpty { self.log("whisper heard \(first)"); finish(text) }
+                else { self.log("whisper heard nothing in \(first), trying Apple"); pass(onDevice: rec.supportsOnDeviceRecognition) }
+            }
+        }
     }
 
     func send(_ text: String, spoken: Bool = true, marker: String = "\u{1}typed") {

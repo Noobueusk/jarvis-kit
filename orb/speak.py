@@ -106,6 +106,13 @@ if conf.get("speak", "voice-only") == "voice-only":
         sys.exit(0)
     os.remove(turn)
 
+# speak a short summary, not the whole reply (voice.conf: spoken=summary|full)
+try:
+    sys.path.insert(0, D); from summary import spoken
+    text = spoken(text, "on screen")
+except Exception:
+    pass
+
 # make markdown speakable
 t = re.sub(r"```.*?```", " (code shown on screen) ", text, flags=re.S)
 t = re.sub(r"`([^`]*)`", r"\1", t)

@@ -319,6 +319,8 @@
       <div class="row"><span>MUTE JARVIS</span><div class="sw" data-sw="mute"></div></div>
       <div class="lbl">SPEAK REPLIES</div>
       <div class="seg" data-seg="speak"><span data-v="voice-only">⌘J ONLY</span><span data-v="always">ALWAYS</span></div>
+      <div class="lbl">WHEN HE SPEAKS</div>
+      <div class="seg" data-seg="spoken"><span data-v="summary">SHORT SUMMARY</span><span data-v="full">FULL REPLY</span></div>
       <div class="lbl">VOICE</div>
       <div class="chips" data-chips="kvoice"><span data-v="am_michael">MICHAEL</span><span data-v="am_fenrir">FENRIR</span><span data-v="am_puck">PUCK</span><span data-v="bm_george">GEORGE</span><span data-v="bm_lewis">LEWIS</span><span data-v="bm_daniel">DANIEL</span><span data-v="bm_fable">FABLE</span></div>
       <div class="row"><span>AI VOICE EFFECT</span><div class="sw" data-sw="kfx"></div></div>
@@ -913,7 +915,7 @@ window.jarvisStatus = (s) => {
   const sw = { mute: s.muted, kfx: s.kfx === "on", orbpin: s.orbPinned, wake: s.wake, gestures: s.gestures, presence: s.presence, startup: s.startup, briefing: s.briefing, autoclean: s.autoclean };
   renderLive(s);
   document.querySelectorAll("[data-sw]").forEach(e => e.classList.toggle("on", !!sw[e.dataset.sw]));
-  const seg = { speak: s.speak, show: s.show, orb: s.orbHidden ? "hide" : "show", wallpaper: s.darkWp ? "dark" : "normal" };
+  const seg = { spoken: s.spoken || "summary", speak: s.speak, show: s.show, orb: s.orbHidden ? "hide" : "show", wallpaper: s.darkWp ? "dark" : "normal" };
   document.querySelectorAll("[data-seg]").forEach(e => e.querySelectorAll("span").forEach(x => x.classList.toggle("on", x.dataset.v === seg[e.dataset.seg])));
   document.querySelectorAll("[data-chips=kvoice] span").forEach(x => x.classList.toggle("on", x.dataset.v === s.kvoice));
 };
