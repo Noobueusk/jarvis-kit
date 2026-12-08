@@ -45,15 +45,26 @@
 
   /* 3D glass panels with a travelling neon edge */
   .glass { position: absolute; pointer-events: auto; transform-style: preserve-3d;
-    background: linear-gradient(160deg, rgba(var(--A),.12), rgba(var(--G1),.12) 40%, rgba(var(--A),.04));
-    backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4);
+    background: linear-gradient(160deg, rgba(var(--G1),.9), rgba(2,10,14,.92) 35%, rgba(2,8,12,.93) 70%, rgba(var(--G1),.88));
     box-shadow: 0 0 40px rgba(var(--A),.18), 0 30px 80px rgba(0,0,0,.6),
                 inset 0 1px 0 rgba(255,255,255,.12), inset 0 0 30px rgba(var(--A),.08); }
   .glass::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; pointer-events: none;
     background: linear-gradient(120deg, rgba(var(--A),.25) 0%, rgba(var(--A),.25) 35%, rgb(var(--P)) 47%, rgb(var(--A)) 53%, rgba(var(--A),.25) 65%, rgba(var(--A),.25) 100%);
-    background-size: 300% 300%; animation: edge 5s linear infinite;
-    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
-    filter: drop-shadow(0 0 6px rgb(var(--A))); }
+    background-size: 300% 300%; background-position: 40% 0;
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+  /* light sweep across each panel: transform-only, so it costs nothing */
+  .sweep { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; }
+  .sweep::after { content: ""; position: absolute; top: -20%; bottom: -20%; width: 35%; left: 0;
+    background: linear-gradient(100deg, transparent, rgba(var(--L),.07) 45%, rgba(255,255,255,.12) 50%, rgba(var(--L),.07) 55%, transparent);
+    transform: translateX(-120%) skewX(-12deg); animation: sweep 7s ease-in-out infinite; will-change: transform; }
+  @keyframes sweep { 0%, 55% { transform: translateX(-120%) skewX(-12deg); } 100% { transform: translateX(420%) skewX(-12deg); } }
+  /* corner brackets on panels */
+  .brk { position: absolute; width: 14px; height: 14px; border: 0 solid rgb(var(--L)); pointer-events: none; opacity: .85;
+    filter: drop-shadow(0 0 4px rgb(var(--A))); }
+  .brk.a { top: -3px; left: -3px; border-width: 2px 0 0 2px; border-top-left-radius: 6px; }
+  .brk.b { top: -3px; right: -3px; border-width: 2px 2px 0 0; border-top-right-radius: 6px; }
+  .brk.c { bottom: -3px; left: -3px; border-width: 0 0 2px 2px; border-bottom-left-radius: 6px; }
+  .brk.d { bottom: -3px; right: -3px; border-width: 0 2px 2px 0; border-bottom-right-radius: 6px; }
   @keyframes edge { from { background-position: 100% 0; } to { background-position: -200% 0; } }
 
   .chat {
@@ -66,9 +77,16 @@
   .chat small { padding: 16px 20px 10px; font-size: 10px; letter-spacing: .35em; color: rgb(var(--P));
     text-shadow: 0 0 8px rgba(var(--A),.8); border-bottom: 1px solid rgba(var(--A),.18); }
   .log { flex: 1; overflow-y: auto; padding: 14px 16px 18px; display: flex; flex-direction: column; gap: 10px;
-    mask-image: linear-gradient(to bottom, transparent 0, #000 22px); scrollbar-width: none; }
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 22px, #000 calc(100% - 14px), transparent); mask-image: linear-gradient(to bottom, transparent 0, #000 22px, #000 calc(100% - 14px), transparent); scrollbar-width: none; }
   .log::-webkit-scrollbar { display: none; }
-  .msg { max-width: 88%; padding: 10px 13px; border-radius: 13px; font-size: 13.5px; line-height: 1.5; font-weight: 300; white-space: pre-wrap; word-wrap: break-word; }
+  .msg { max-width: 94%; padding: 10px 13px; border-radius: 13px; font-size: 13px; line-height: 1.5; font-weight: 300; white-space: pre-wrap; overflow-wrap: anywhere; flex: none; }
+  .msg b { font-weight: 600; color: #fff; text-shadow: 0 0 8px rgba(var(--A),.6); }
+  .msg code { font: 12px "SF Mono", Menlo, monospace; padding: 1px 5px; border-radius: 5px; background: rgba(var(--A),.16); border: 1px solid rgba(var(--A),.25); }
+  .msg pre { font: 11.5px/1.45 "SF Mono", Menlo, monospace; margin: 6px 0; padding: 8px 10px; border-radius: 8px; background: rgba(0,0,0,.45); border: 1px solid rgba(var(--A),.2); white-space: pre-wrap; }
+  .msg .lk { color: rgb(var(--L)); border-bottom: 1px dotted rgba(var(--L),.6); }
+  .msg .li { display: block; padding-left: 14px; text-indent: -12px; }
+  .msg .li::first-letter { color: rgb(var(--L)); }
+  .msg .h { display: block; font-weight: 600; letter-spacing: .08em; color: #fff; margin-top: 2px; }
   .msg.j { align-self: flex-start; color: rgb(var(--P)); background: rgba(var(--A),.1); border: 1px solid rgba(var(--A),.3);
     border-bottom-left-radius: 4px; box-shadow: 0 0 14px rgba(var(--A),.15), inset 0 0 12px rgba(var(--A),.08); text-shadow: 0 0 6px rgba(var(--A),.35); }
   .msg.u { align-self: flex-end; color: rgb(var(--INK)); background: linear-gradient(135deg, rgb(var(--P)), rgb(var(--A))); border-bottom-right-radius: 4px; font-weight: 400;
@@ -107,7 +125,7 @@
   .meta i { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: rgb(var(--L)); box-shadow: 0 0 8px rgb(var(--A)); margin-right: 10px; vertical-align: middle; }
 
   /* ---- control deck (all Jarvis features) */
-  .deck { left: 4vw; top: 21vh; bottom: 17vh; width: min(350px, 26vw); border-radius: 18px; display: flex; flex-direction: column;
+  .deck { left: 4vw; top: 19.5vh; bottom: 12vh; width: min(350px, 26vw); border-radius: 18px; display: flex; flex-direction: column;
     transform-origin: left center; transform: rotateY(calc(16deg + var(--mx) * -5deg)) rotateX(calc(var(--my) * 4deg));
     opacity: 0; animation: fade 1s .4s ease-out forwards; font-size: 11px; }
   .tabs { display: flex; gap: 2px; padding: 10px 10px 0; border-bottom: 1px solid rgba(var(--A),.18); }
@@ -115,7 +133,9 @@
     border-bottom: 2px solid transparent; transition: all .2s; user-select: none; }
   .tab:hover { color: rgb(var(--P)); }
   .tab.on { color: rgb(var(--P)); border-color: rgb(var(--A)); text-shadow: 0 0 8px rgb(var(--A)); box-shadow: 0 6px 12px -6px rgba(var(--A),.8); }
-  .pane { display: none; flex: 1; overflow-y: auto; padding: 14px 16px; flex-direction: column; gap: 12px; scrollbar-width: none; }
+  .pane { display: none; flex: 1; min-height: 0; overflow-y: auto; padding: 14px 16px 26px; flex-direction: column; gap: 10px; scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 10px, #000 calc(100% - 30px), transparent); mask-image: linear-gradient(to bottom, transparent 0, #000 10px, #000 calc(100% - 30px), transparent); }
+  .pane > * { flex: none; }
   .pane::-webkit-scrollbar { display: none; }
   .pane.on { display: flex; animation: paneIn .35s ease-out; }
   @keyframes paneIn { from { opacity: 0; transform: translateX(-8px); } }
@@ -152,7 +172,7 @@
   .keys { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; font-size: 9.5px; color: rgba(var(--L),.75); letter-spacing: .08em; }
   .keys kbd { font: 600 9px/1 inherit; padding: 4px 7px; border-radius: 6px; border: 1px solid rgba(var(--A),.4); color: rgb(var(--P)); background: rgba(var(--A),.1);
     box-shadow: 0 2px 0 rgba(var(--A),.25), 0 0 8px rgba(var(--A),.25); text-align: center; white-space: nowrap; }
-  .kill { margin: 0 14px 14px; position: relative; overflow: hidden; padding: 11px; border-radius: 12px; border: 1px solid rgba(255,70,90,.55); color: #ffb3bd;
+  .kill { flex: none; margin: 4px 14px 14px; position: relative; overflow: hidden; padding: 11px; border-radius: 12px; border: 1px solid rgba(255,70,90,.55); color: #ffb3bd;
     background: rgba(255,40,70,.1); font: 600 9.5px/1 inherit; letter-spacing: .3em; text-align: center; cursor: pointer; user-select: none;
     box-shadow: 0 0 18px rgba(255,40,70,.25), inset 0 0 14px rgba(255,40,70,.15); text-shadow: 0 0 8px #ff2d55; }
   .kill i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(90deg, rgba(255,40,70,.3), rgba(255,40,70,.7)); }
@@ -169,6 +189,8 @@
   /* ---- widgets */
   .wid { position: absolute; padding: 12px 18px; border-radius: 14px; pointer-events: auto; opacity: 0; animation: fade 1s .8s ease-out forwards; }
   .clock { left: 4vw; top: 5vh; min-width: 200px; transform-origin: left center; transform: rotateY(calc(18deg + var(--mx) * -5deg)) rotateX(calc(var(--my) * 4deg)); }
+  .clock { display: flex; align-items: center; gap: 14px; }
+  #globe { position: static; width: 84px; height: 84px; flex: none; }
   .clock .tm { font-size: 30px; font-weight: 200; letter-spacing: .08em; color: rgb(var(--P)); text-shadow: 0 0 12px rgba(var(--A),.9), 0 0 30px rgba(var(--A),.5); }
   .clock .tm small { font-size: 12px; margin-left: 4px; color: rgba(var(--L),.7); }
   .clock .dt, .clock .wx, .clock .nx { font-size: 9.5px; letter-spacing: .2em; color: rgba(var(--L),.75); margin-top: 3px; }
@@ -244,14 +266,16 @@
   .vit { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 6px; perspective: 520px; margin: -2px -4px 0; }
   .g { position: relative; aspect-ratio: 1 / 1.08; transform-style: preserve-3d; transform: rotateX(24deg); transition: transform .5s cubic-bezier(.2,.8,.2,1); cursor: default; }
   .g:hover { transform: rotateX(0deg) translateZ(18px); }
-  .g svg { position: absolute; inset: 0 0 8% 0; width: 100%; height: 92%; overflow: visible; filter: drop-shadow(0 0 4px rgba(var(--A),.9)) drop-shadow(0 0 10px rgba(var(--A),.45)); }
+  .g svg { position: absolute; inset: 0 0 8% 0; width: 100%; height: 92%; overflow: visible; }
+  .g .arcg { fill: none; stroke: rgba(var(--A),.28); stroke-width: 13; stroke-linecap: round; transition: stroke-dasharray 1s cubic-bezier(.2,.8,.2,1), stroke .4s; }
+  .g.warn .arcg { stroke: rgba(255,179,0,.3); } .g.crit .arcg { stroke: rgba(255,45,85,.35); }
   .g .trk { fill: none; stroke: rgba(var(--A),.13); stroke-width: 6; stroke-linecap: round; }
   .g .arc { fill: none; stroke: rgb(var(--L)); stroke-width: 6; stroke-linecap: round; transition: stroke-dasharray 1s cubic-bezier(.2,.8,.2,1), stroke .4s; }
   .g .tk { stroke: rgba(var(--L),.35); stroke-width: 1; }
   .g .spin { fill: none; stroke: rgba(var(--A),.5); stroke-width: .8; stroke-dasharray: 2 5; transform-origin: 50px 50px; animation: spinA 14s linear infinite; }
   .g .spin2 { fill: none; stroke: rgba(var(--L),.35); stroke-width: 1.4; stroke-dasharray: 18 60; transform-origin: 50px 50px; animation: spinA 4.5s linear infinite reverse; }
   .g.warn .arc { stroke: #ffd36b; } .g.crit .arc { stroke: #ff4d5e; }
-  .g.warn svg { filter: drop-shadow(0 0 5px #ffb300); } .g.crit svg { filter: drop-shadow(0 0 6px #ff2d55); animation: gcrit 1s ease-in-out infinite; }
+  .g.crit svg { animation: gcrit 1s ease-in-out infinite; }
   @keyframes gcrit { 50% { opacity: .55; } }
   .g .num { position: absolute; left: 0; right: 0; top: 30%; text-align: center; transform: translateZ(22px); font: 300 17px/1 "SF Pro Display", "Helvetica Neue", sans-serif;
     color: rgb(var(--P)); text-shadow: 0 0 8px rgb(var(--A)), 0 0 18px rgba(var(--A),.6); letter-spacing: .02em; }
@@ -395,7 +419,7 @@
     <div class="kill" id="kill"><i></i><span>HOLD TO ENGAGE KILLSWITCH</span></div>
   </div>
   <div class="toast" id="toast"></div>
-  <div class="wid glass clock" id="clock"><div class="tm" id="c-tm">--:--</div><div class="dt" id="c-dt"></div><div class="wx" id="c-wx"></div><div class="nx" id="c-nx"></div></div>
+  <div class="wid glass clock" id="clock"><canvas id="globe" width="168" height="168"></canvas><div class="ctx"><div class="tm" id="c-tm">--:--</div><div class="dt" id="c-dt"></div><div class="wx" id="c-wx"></div><div class="nx" id="c-nx"></div></div></div>
   <div class="wid glass np" id="np"><div class="art" id="np-art">♪</div><div class="meta2"><div class="ti" id="np-ti"></div><div class="ar" id="np-ar"></div></div>
     <div class="ctl"><span data-m="previous">⏮</span><span data-m="playpause" id="np-pp">⏯</span><span data-m="next">⏭</span></div></div>
   <div class="glass brief" id="brief"><small>BRIEFING</small><div id="brief-t"></div></div>
@@ -453,8 +477,9 @@ const cv = document.getElementById("c"), g = cv.getContext("2d");
 const bl = document.getElementById("bloom"), bg1 = bl.getContext("2d");
 const bl2 = document.getElementById("bloom2"), bg2 = bl2.getContext("2d");
 let W, H, R, cx, cy, dpr;
+let Q = 1;                                       // quality: 1 = full, drops automatically if frames get slow
 function size() {
-  dpr = Math.min(devicePixelRatio || 1, 2);
+  dpr = Math.min(devicePixelRatio || 1, Q >= 1 ? 1.5 : 1);
   W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0);
   bl.width = W / 3 | 0; bl.height = H / 3 | 0; bl2.width = W / 8 | 0; bl2.height = H / 8 | 0;
   cx = W / 2; cy = H * (W < H ? 0.34 : 0.42); R = Math.min(W, H) * (W < H ? 0.17 : 0.13);
@@ -487,9 +512,8 @@ function strokePts(pts, front, col, a, w, blur) {   // front: true/false = only 
     if (front !== null && (p[3] <= 0) !== front) { pen = false; continue; }
     pen ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); pen = true;
   }
-  g.strokeStyle = `rgba(${col},${a})`; g.lineWidth = w;
-  if (blur) { g.shadowColor = `rgb(${col})`; g.shadowBlur = blur; }
-  g.stroke(); g.shadowBlur = 0;
+  if (blur) { g.strokeStyle = `rgba(${col},${a * 0.22})`; g.lineWidth = w + blur * 0.55; g.stroke(); }
+  g.strokeStyle = `rgba(${col},${a})`; g.lineWidth = w; g.stroke();
 }
 function spark(p, r, a = 1) {
   const sg = g.createRadialGradient(p[0], p[1], 0, p[0], p[1], r * p[2]);
@@ -504,20 +528,53 @@ const VEINS = Array.from({ length: 9 }, (_, k) => ({ f: 2 + (k % 4), amp: 0.25 +
 const RIM = Array.from({ length: 420 }, () => ({ a: Math.random() * Math.PI * 2, r: 0.97 + Math.random() * 0.09, o: 0.15 + Math.random() * 0.5 }));
 const MOTES = Array.from({ length: 320 }, () => ({ a: Math.random() * Math.PI * 2, r: 1.3 + Math.random() ** 1.5 * 3.2,
   y: (Math.random() - 0.5) * 3.2, sp: (0.04 + Math.random() * 0.12) * (Math.random() < .5 ? 1 : -1), b: Math.random() }));
-const SHARDS = Array.from({ length: 9 }, (_, k) => ({ a: k * 0.7 + 0.4, r: 2.55 + (k % 3) * 0.3, y: ((k % 4) - 1.5) * 0.35, sp: 0.06 + (k % 2) * 0.05,
+const SHARDS = Array.from({ length: 9 }, (_, k) => ({ a: k * 0.7 + 0.4, r: 2.15 + (k % 3) * 0.22, y: ((k % 4) - 1.5) * 0.35, sp: 0.06 + (k % 2) * 0.05,
   spin: 0.4 + k * 0.1, s: 0.07 + (k % 3) * 0.04 }));
 const BARS = 72, barLv = new Float32Array(BARS);
+const PILLARS = 8, WAVES = []; let lastWave = -9;
+const SATS = [{ r: 2.05, rx: 0.9, rz: 0.3, sp: 0.55, ph: 0 }, { r: 2.4, rx: -0.6, rz: -0.5, sp: -0.4, ph: 2 }, { r: 1.8, rx: 1.4, rz: 1.1, sp: 0.7, ph: 4 }];
+let ft = 16, slowFor = 0, lastMs = 0, cssMx = 9, cssMy = 9;
 
 let level = 0, liveLv = 0, liveAt = 0, handAt = 0;
+// ---- mini holographic globe (clock widget); the pin sits at your time zone's longitude
+const gc = document.getElementById("globe"), gg = gc.getContext("2d");
+const PIN_LON = -new Date().getTimezoneOffset() / 60 * 15 * Math.PI / 180, PIN_LAT = 24 * Math.PI / 180;
+function drawGlobe(t) {
+  const S = gc.width, r = S * 0.4, c = S / 2, rot = t * 0.35, tl = 0.35;
+  gg.clearRect(0, 0, S, S); gg.globalCompositeOperation = "lighter";
+  const pr = (lat, lon) => { const x = Math.cos(lat) * Math.sin(lon + rot), y = -Math.sin(lat), z = Math.cos(lat) * Math.cos(lon + rot);
+    return [c + x * r, c + (y * Math.cos(tl) - z * Math.sin(tl)) * r, y * Math.sin(tl) + z * Math.cos(tl)]; };
+  const hal = gg.createRadialGradient(c, c, r * 0.6, c, c, r * 1.35); hal.addColorStop(0, `rgba(${T.A},.25)`); hal.addColorStop(1, `rgba(${T.A},0)`);
+  gg.fillStyle = hal; gg.beginPath(); gg.arc(c, c, r * 1.35, 0, Math.PI * 2); gg.fill();
+  const line = (pts) => { gg.beginPath(); let pen = false; for (const p of pts) { if (p[2] < 0) { pen = false; continue; } pen ? gg.lineTo(p[0], p[1]) : gg.moveTo(p[0], p[1]); pen = true; } gg.stroke(); };
+  gg.strokeStyle = `rgba(${T.L},.45)`; gg.lineWidth = 1.2;
+  for (let la = -60; la <= 60; la += 30) line(Array.from({ length: 49 }, (_, i) => pr(la * Math.PI / 180, i / 48 * Math.PI * 2)));
+  for (let lo = 0; lo < 180; lo += 30) line(Array.from({ length: 49 }, (_, i) => pr(i / 48 * Math.PI * 2, lo * Math.PI / 180)));
+  gg.strokeStyle = `rgba(${T.L},.9)`; gg.lineWidth = 1.6; gg.beginPath(); gg.arc(c, c, r, 0, Math.PI * 2); gg.stroke();
+  const sy = c + Math.sin(t * 0.9) * r;                                         // scan line
+  const sw = Math.sqrt(Math.max(0, r * r - (sy - c) ** 2)); gg.strokeStyle = `rgba(${T.P},.7)`; gg.beginPath(); gg.moveTo(c - sw, sy); gg.lineTo(c + sw, sy); gg.stroke();
+  const pin = pr(PIN_LAT, PIN_LON);
+  if (pin[2] > 0) { const pu = (t * 1.2) % 1;
+    gg.strokeStyle = `rgba(${T.P},${1 - pu})`; gg.lineWidth = 1.5; gg.beginPath(); gg.arc(pin[0], pin[1], 3 + pu * 12, 0, Math.PI * 2); gg.stroke();
+    gg.fillStyle = "#fff"; gg.beginPath(); gg.arc(pin[0], pin[1], 3, 0, Math.PI * 2); gg.fill(); }
+  gg.globalCompositeOperation = "source-over";
+}
 window.jarvisLevel = (mic, voice) => { liveLv = Math.max(mic, voice); liveAt = Date.now(); };
 function frame(ms) {
   const t = ms / 1000;
+  // adaptive quality: if frames stay slow for 2 s, render at lower resolution
+  if (lastMs) { ft += (Math.min(100, ms - lastMs) - ft) * 0.05; slowFor = ft > 24 ? slowFor + 1 : 0;
+    if (slowFor > 120 && Q > 0) { Q = 0; size(); slowFor = 0; } }
+  lastMs = ms;
   const idle = (Math.sin(t * 3.1) * Math.sin(t * 1.7) * 0.5 + 0.5) ** 2 * 0.3;          // gentle idle breathing
   const live = Date.now() - liveAt < 400 ? liveLv : 0;                                     // real mic / voice level from the app
   level += ((live > 0.03 ? Math.min(1, live * 1.3) : idle) - level) * (live > 0.03 ? 0.3 : 0.08);
   mx += (tmx - mx) * 0.05; my += (tmy - my) * 0.05;
-  document.documentElement.style.setProperty("--mx", mx.toFixed(3));
-  document.documentElement.style.setProperty("--my", my.toFixed(3));
+  if (Math.abs(mx - cssMx) > 0.004 || Math.abs(my - cssMy) > 0.004) {   // only restyle the 3D panels when the tilt really changed
+    cssMx = mx; cssMy = my;
+    document.documentElement.style.setProperty("--mx", mx.toFixed(3));
+    document.documentElement.style.setProperty("--my", my.toFixed(3));
+  }
   yaw = mx * 0.35 + Math.sin(t * 0.12) * 0.08; pitch = 0.3 + my * 0.12 + Math.sin(t * 0.17) * 0.03;
   cyw = Math.cos(yaw); syw = Math.sin(yaw); cp = Math.cos(pitch); sp = Math.sin(pitch);
 
@@ -532,22 +589,30 @@ function frame(ms) {
   // ---- holographic floor grid (scrolls toward you)
   const off = (t * 0.35) % 0.5;
   g.lineWidth = 1;
-  for (let gx = -8; gx <= 8; gx += 0.5) {
-    for (let k = 0; k < 16; k++) {
-      const z0 = -4 + k, z1 = z0 + 1, d = Math.hypot(gx, z0 + 0.5), a = Math.max(0, 1 - d / 8) ** 1.6 * 0.4;
-      if (a < 0.01) continue;
-      const p0 = P(gx, FY, z0), p1 = P(gx, FY, z1);
-      g.strokeStyle = `rgba(${T.A},${a})`; g.beginPath(); g.moveTo(p0[0], p0[1]); g.lineTo(p1[0], p1[1]); g.stroke();
-    }
-  }
+  const NB = 6, buckets = Array.from({ length: NB }, () => new Path2D());
+  const seg = (a, p0, p1) => { if (a < 0.012) return; const b = buckets[Math.min(NB - 1, Math.floor(a / 0.4 * NB))]; b.moveTo(p0[0], p0[1]); b.lineTo(p1[0], p1[1]); };
+  for (let gx = -8; gx <= 8; gx += 0.5)
+    for (let k = 0; k < 16; k++) { const z0 = -4 + k, d = Math.hypot(gx, z0 + 0.5); seg(Math.max(0, 1 - d / 8) ** 1.6 * 0.4, P(gx, FY, z0), P(gx, FY, z0 + 1)); }
   for (let gz = -4; gz <= 12; gz += 0.5) {
     const z = gz - off;
-    for (let k = 0; k < 16; k++) {
-      const x0 = -8 + k, x1 = x0 + 1, d = Math.hypot(x0 + 0.5, z), a = Math.max(0, 1 - d / 8) ** 1.6 * 0.4;
-      if (a < 0.01) continue;
-      const p0 = P(x0, FY, z), p1 = P(x1, FY, z);
-      g.strokeStyle = `rgba(${T.A},${a})`; g.beginPath(); g.moveTo(p0[0], p0[1]); g.lineTo(p1[0], p1[1]); g.stroke();
+    for (let k = 0; k < 16; k++) { const x0 = -8 + k, d = Math.hypot(x0 + 0.5, z); seg(Math.max(0, 1 - d / 8) ** 1.6 * 0.4, P(x0, FY, z), P(x0 + 1, FY, z)); }
+  }
+  buckets.forEach((b, i) => { g.strokeStyle = `rgba(${T.A},${(i + 0.5) / NB * 0.4})`; g.stroke(b); });
+  // ---- radar sweep across the floor + voice shockwaves
+  {
+    const c0 = P(0, FY, 0), sq = Math.max(0.15, Math.abs(P(0, FY, 1)[1] - P(0, FY, -1)[1]) / Math.abs(P(1, FY, 0)[0] - P(-1, FY, 0)[0]));
+    if (g.createConicGradient) {
+      g.save(); g.translate(c0[0], c0[1]); g.scale(1, sq);
+      const ang = t * 0.9, cg = g.createConicGradient(ang, 0, 0);
+      cg.addColorStop(0, `rgba(${T.L},.32)`); cg.addColorStop(0.08, `rgba(${T.A},.08)`); cg.addColorStop(0.2, `rgba(${T.A},0)`); cg.addColorStop(1, `rgba(${T.A},0)`);
+      g.fillStyle = cg; g.beginPath(); g.arc(0, 0, R * 3.2 * c0[2], 0, Math.PI * 2); g.fill();
+      g.strokeStyle = `rgba(${T.L},.5)`; g.lineWidth = 1.4; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(ang) * R * 3.2 * c0[2], Math.sin(ang) * R * 3.2 * c0[2]); g.stroke();
+      g.restore();
     }
+    if (level > 0.45 && t - lastWave > 0.35) { WAVES.push(t); lastWave = t; }
+    if (t - lastWave > 3) { WAVES.push(t); lastWave = t; }
+    while (WAVES.length && t - WAVES[0] > 2.4) WAVES.shift();
+    for (const w0 of WAVES) { const u = (t - w0) / 2.4; strokePts(ringPts(0.8 + u * 3.6, 0, 0, 0, Math.PI * 2, 72, FY), null, T.L, (1 - u) ** 2 * 0.55, 1.6, 6); }
   }
   // floor pad glow + rings
   const fc = P(0, FY, 0), squash = Math.max(0.15, Math.abs(P(0, FY, 1)[1] - P(0, FY, -1)[1]) / Math.abs(P(1, FY, 0)[0] - P(-1, FY, 0)[0]));
@@ -569,6 +634,42 @@ function frame(ms) {
     const u = ((t * 0.35 + i / 5) % 1), y = FY - u * (FY - 0.4), r = 0.75 - u * 0.3;
     strokePts(ringPts(r, 0, 0, 0, Math.PI * 2, 40, y), null, T.L, (1 - u) * 0.5, 1.2, 0);
   }
+
+  // ---- light pillars around the stage (rising data in each)
+  const pillars = (front) => {
+    for (let k = 0; k < PILLARS; k++) {
+      const a = k / PILLARS * Math.PI * 2 + t * 0.05, x = Math.cos(a) * 3.1, z = Math.sin(a) * 3.1;
+      if (P(x, FY, z)[3] < -0.6) continue;                         // too close to the camera: would slash across the screen
+      const b = P(x, FY, z), top = P(x, -0.9, z); if ((b[3] <= 0) !== front) continue;
+      const al = front ? 0.5 : 0.28;
+      const lg = g.createLinearGradient(b[0], b[1], top[0], top[1]);
+      lg.addColorStop(0, `rgba(${T.L},${al})`); lg.addColorStop(1, `rgba(${T.A},0)`);
+      g.strokeStyle = lg; g.lineWidth = 6 * b[2]; g.globalAlpha = 0.35; g.beginPath(); g.moveTo(b[0], b[1]); g.lineTo(top[0], top[1]); g.stroke();
+      g.globalAlpha = 1; g.lineWidth = 1.2 * b[2]; g.stroke();
+      for (let j = 0; j < 4; j++) {                                   // data packets climbing
+        const u = (t * (0.25 + (k % 3) * 0.07) + j / 4 + k * 0.13) % 1, p = P(x, FY - u * (FY + 0.9), z);
+        g.fillStyle = `rgba(${T.P},${(1 - u) * al * 1.6})`; g.fillRect(p[0] - 2 * p[2], p[1] - 5 * p[2], 4 * p[2], 10 * p[2]);
+      }
+      spark(b, 16, al);
+    }
+  };
+  pillars(false);
+  // ---- satellites on tilted orbits, with fading trails
+  const sats = SATS.map(o => { const pts = []; for (let i = 0; i <= 26; i++) { const u = t * o.sp + o.ph - i * 0.045;
+      const q = tilt(Math.cos(u) * o.r, 0, Math.sin(u) * o.r, o.rx, o.rz); pts.push(P(q[0], q[1], q[2])); } return pts; });
+  const drawSats = (front) => {
+    for (const pts of sats) {
+      for (let i = 0; i < pts.length - 1; i++) { const p = pts[i], q = pts[i + 1]; if ((p[3] <= 0) !== front) continue;
+        g.strokeStyle = `rgba(${T.L},${(1 - i / pts.length) * 0.8})`; g.lineWidth = 2.2 * (1 - i / pts.length) * p[2]; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.stroke(); }
+      const h = pts[0]; if ((h[3] <= 0) !== front) continue;
+      spark(h, 13); g.fillStyle = "#fff"; g.beginPath(); g.arc(h[0], h[1], 2.2 * h[2], 0, Math.PI * 2); g.fill();
+      if (level > 0.18) {                                               // talking: data links to the core
+        g.strokeStyle = `rgba(${T.L},${(level - 0.18) * 0.9})`; g.lineWidth = 1; g.setLineDash([3, 6]); g.lineDashOffset = -t * 40;
+        g.beginPath(); g.moveTo(cx, cy); g.lineTo(h[0], h[1]); g.stroke(); g.setLineDash([]);
+      }
+    }
+  };
+  drawSats(false);
 
   // ---- motes (back half)
   const motes = MOTES.map(m => { const a = m.a + t * m.sp; return [P(Math.cos(a) * m.r, m.y + Math.sin(t * 0.5 + m.a) * 0.08, Math.sin(a) * m.r), m.b]; });
@@ -603,7 +704,7 @@ function frame(ms) {
       if ((a[3] <= 0) !== front) continue;
       g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]);
     }
-    g.strokeStyle = `rgba(${T.L},.9)`; g.lineWidth = 2.4; g.shadowColor = `rgb(${T.A})`; g.shadowBlur = 8; g.stroke(); g.shadowBlur = 0;
+    g.strokeStyle = `rgba(${T.A},.25)`; g.lineWidth = 6; g.stroke(); g.strokeStyle = `rgba(${T.L},.9)`; g.lineWidth = 2.4; g.stroke();
   };
   const drawRings = (front) => {
     for (const [pts, col, a, w, b] of rings) strokePts(pts, front, col, front ? a : a * 0.55, w, b);
@@ -630,7 +731,7 @@ function frame(ms) {
   g.fillStyle = body; g.beginPath(); g.arc(cx, cy, pr, 0, Math.PI * 2); g.fill();
 
   g.globalCompositeOperation = "lighter";
-  for (const p of SURF) { const [x, y, z] = rot(p); if (z > 0.15) continue;
+  for (let si = 0; si < SURF.length; si += Q >= 1 ? 1 : 2) { const p = SURF[si]; const [x, y, z] = rot(p); if (z > 0.15) continue;
     g.fillStyle = `rgba(${T.L},${0.18 - z * 0.55})`; g.fillRect(cx + x * pr, cy + y * pr, 1.3, 1.3); }
   for (const v of VEINS) {
     g.beginPath(); let pen = false;
@@ -643,8 +744,8 @@ function frame(ms) {
       const X = cx + x * pr * 0.97, Y = cy + y * pr * 0.97;
       pen ? g.lineTo(X, Y) : g.moveTo(X, Y); pen = true;
     }
-    g.strokeStyle = `rgba(${T.L},${0.6 + level * 0.3})`; g.lineWidth = 1.7;
-    g.shadowColor = `rgb(${T.L})`; g.shadowBlur = 12; g.stroke();
+    g.strokeStyle = `rgba(${T.L},${0.15 + level * 0.1})`; g.lineWidth = 6; g.stroke();
+    g.strokeStyle = `rgba(${T.L},${0.6 + level * 0.3})`; g.lineWidth = 1.7; g.stroke();
   }
   g.shadowBlur = 0;
   for (const p of RIM) { const a = p.a + t * 0.05, r = pr * p.r;
@@ -663,6 +764,11 @@ function frame(ms) {
   if (mp[2] < 0) { g.fillStyle = "rgba(255,255,255,.9)"; g.beginPath(); g.arc(cx + mp[0] * pr, cy + mp[1] * pr, pr * 0.045, 0, Math.PI * 2); g.fill(); }
 
   drawRings(true);
+  drawSats(true);
+  pillars(true);
+  // dashed data rings on a slow tilt, like a gyro readout
+  g.setLineDash([2, 7]); strokePts(ringPts(3.0, 0.32, -0.12, t * 0.08, t * 0.08 + Math.PI * 2, 160), null, T.L, 0.35, 1.1, 0);
+  g.setLineDash([14, 10, 2, 10]); strokePts(ringPts(3.2, -0.25, 0.1, -t * 0.05, -t * 0.05 + Math.PI * 2, 160), null, T.A, 0.3, 1.4, 0); g.setLineDash([]);
 
   // ---- motes (front half) + shards
   for (const [p, b] of motes) if (p[3] <= 0) { g.fillStyle = `rgba(${T.L},${(0.2 + b * 0.6) * Math.min(1, p[2])})`; g.beginPath(); g.arc(p[0], p[1], (0.6 + b * 1.6) * p[2], 0, Math.PI * 2); g.fill(); }
@@ -670,10 +776,11 @@ function frame(ms) {
     const a = sh.a + t * sh.sp, p = P(Math.cos(a) * sh.r, sh.y + Math.sin(t + sh.a) * 0.1, Math.sin(a) * sh.r), s = sh.s * R * p[2];
     g.save(); g.translate(p[0], p[1]); g.rotate(t * sh.spin + sh.a); g.scale(1, 0.55 + 0.45 * Math.abs(Math.sin(t * sh.spin * 1.3 + sh.a)));
     g.beginPath(); g.moveTo(0, -s); g.lineTo(s * 0.8, s * 0.6); g.lineTo(-s * 0.7, s * 0.5); g.closePath();
-    g.fillStyle = `rgba(${T.L},${0.5 + 0.4 * p[2]})`; g.shadowColor = `rgb(${T.A})`; g.shadowBlur = 10; g.fill(); g.restore();
+    g.fillStyle = `rgba(${T.L},${0.5 + 0.4 * p[2]})`; g.fill(); g.strokeStyle = `rgba(${T.A},.35)`; g.lineWidth = 4; g.stroke(); g.restore();
   }
   g.globalCompositeOperation = "source-over";
 
+  drawGlobe(t);
   // ---- bloom passes (downscaled copies, CSS-blurred and screened on top)
   bg1.clearRect(0, 0, bl.width, bl.height); bg1.drawImage(cv, 0, 0, bl.width, bl.height);
   bg2.clearRect(0, 0, bl2.width, bl2.height); bg2.drawImage(bl, 0, 0, bl2.width, bl2.height);
@@ -690,15 +797,33 @@ const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { ret
 let history = []; try { history = JSON.parse(store.get("jarvis-log") || "[]"); } catch (e) {}
 let lastReply = store.get("jarvis-last") || "", typing = 0;
 const save = () => { history = history.slice(-60); store.set("jarvis-log", JSON.stringify(history)); };
+const esc = (x) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+function md(text) {                                // the replies are markdown: show them formatted, not as raw ** and []()
+  const parts = text.split(/```[a-z]*\n?/);
+  return parts.map((p, i) => i % 2 ? `<pre>${esc(p.replace(/\n$/, ""))}</pre>` : esc(p)
+    .replace(/`([^`\n]+)`/g, "<code>$1</code>")
+    .replace(/\*\*([^*\n]+)\*\*/g, "<b>$1</b>")
+    .replace(/\[([^\]\n]+)\]\((https?:[^)\s]+)\)/g, '<span class="lk">$1</span>')
+    .replace(/(^|\s)(https?:\/\/[^\s<]+)/g, (m, a, u) => `${a}<span class="lk">${u.replace(/^https?:\/\//, "").replace(/(.{38}).+/, "$1…")}</span>`)
+    .replace(/^#+\s*(.+)$/gm, '<span class="h">$1</span>')
+    .replace(/^\s*[-*•]\s+(.+)$/gm, '<span class="li">• $1</span>')
+    .replace(/^\s*(\d+)[.)]\s+(.+)$/gm, '<span class="li">$1. $2</span>')
+    .replace(/^\s*\|?[-:| ]+\|[-:| ]*$/gm, "")
+    .replace(/\n{3,}/g, "\n\n")).join("").trim();
+}
+const plain = (x) => x.replace(/```[a-z]*\n?/g, "").replace(/\*\*/g, "").replace(/`/g, "").replace(/\[([^\]]+)\]\([^)]+\)/g, "$1");
 function bubble(who, text, animate) {
   document.getElementById("empty")?.remove();
   const d = document.createElement("div"); d.className = "msg " + who; log.appendChild(d);
-  if (!animate) { d.textContent = text; log.scrollTop = log.scrollHeight; return; }
-  const my = ++typing; d.classList.add("typing");
-  (async () => { for (let i = 0; i < text.length; i += 2) { if (my !== typing) break; d.textContent = text.slice(0, i + 2); log.scrollTop = log.scrollHeight; await new Promise(r => setTimeout(r, 14)); }
-    d.textContent = text; d.classList.remove("typing"); log.scrollTop = log.scrollHeight; })();
+  const done = () => { if (who === "j") d.innerHTML = md(text); else d.textContent = text; log.scrollTop = log.scrollHeight; };
+  if (!animate) { done(); return; }
+  const my = ++typing, pt = plain(text), step = Math.max(2, Math.ceil(pt.length / 70)); d.classList.add("typing");   // ~1 s, however long
+  (async () => { for (let i = 0; i < pt.length; i += step) { if (my !== typing) break; d.textContent = pt.slice(0, i + step); log.scrollTop = log.scrollHeight; await new Promise(r => setTimeout(r, 16)); }
+    d.classList.remove("typing"); done(); })();
 }
 history.forEach(m => bubble(m.w, m.t, false));
+document.querySelectorAll(".glass").forEach(el => { const sw = document.createElement("div"); sw.className = "sweep"; el.prepend(sw);
+  if (el.matches(".deck, .chat, .clock")) ["a", "b", "c", "d"].forEach(k => { const b = document.createElement("i"); b.className = "brk " + k; el.appendChild(b); }); });
 
 window.jarvisLive = (status, reply) => {
   const s = (status || "idle").toUpperCase();
@@ -856,6 +981,7 @@ const GC = 2 * Math.PI * 38, GL = GC * 0.75;
   $("vit").innerHTML = GDEF.map(([k, l]) => `<div class="g" id="g-${k}"><svg viewBox="0 0 100 100">
     <circle class="spin" cx="50" cy="50" r="31"/><circle class="spin2" cx="50" cy="50" r="27"/>${ticks}
     <circle class="trk" cx="50" cy="50" r="38" stroke-dasharray="${GL} ${GC}" transform="rotate(135 50 50)"/>
+    <circle class="arcg" cx="50" cy="50" r="38" stroke-dasharray="0 ${GC}" transform="rotate(135 50 50)"/>
     <circle class="arc" cx="50" cy="50" r="38" stroke-dasharray="0 ${GC}" transform="rotate(135 50 50)"/></svg>
     <div class="num" id="gn-${k}">--</div><div class="gl">${l}<b id="gs-${k}">&nbsp;</b></div></div>`).join("");
 })();
@@ -863,7 +989,7 @@ const gNow = {};
 function gauge(k, frac, num, sub = "", lvl = "") {
   const g = $("g-" + k); if (!g) return;
   frac = Math.max(0, Math.min(1, frac || 0));
-  g.querySelector(".arc").setAttribute("stroke-dasharray", `${Math.max(0.001, GL * frac)} ${GC}`);
+  g.querySelectorAll(".arc, .arcg").forEach(a => a.setAttribute("stroke-dasharray", `${Math.max(0.001, GL * frac)} ${GC}`));
   g.className = "g" + (lvl ? " " + lvl : "");
   $("gs-" + k).textContent = sub || "\u00a0";
   const n = $("gn-" + k);
