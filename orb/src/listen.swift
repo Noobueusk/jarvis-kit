@@ -181,6 +181,17 @@ final class Listener {
             let stamp = (first as NSString).deletingPathExtension
             self.log("transcribed \(first): \(text?.count ?? -1) chars")
             if let t = text?.trimmingCharacters(in: .whitespacesAndNewlines), !t.isEmpty {
+                // keep the last 10 clips for a while, to check what was misheard
+                let recent = home.appendingPathComponent(".claude/orb/discord-voice-recent")
+                try? fm.createDirectory(at: recent, withIntermediateDirectories: true)
+                try? fm.removeItem(at: recent.appendingPathComponent(first))
+                try? fm.moveItem(at: url, to: recent.appendingPathComponent(first))
+                try? t.write(to: recent.appendingPathComponent(stamp + ".txt"), atomically: true, encoding: .utf8)
+                let old = ((try? fm.contentsOfDirectory(atPath: recent.path)) ?? []).filter { $0.hasSuffix(".wav") }.sorted()
+                for f in old.dropLast(10) {
+                    try? fm.removeItem(at: recent.appendingPathComponent(f))
+                    try? fm.removeItem(at: recent.appendingPathComponent((f as NSString).deletingPathExtension + ".txt"))
+                }
                 try? fm.removeItem(at: url)
                 let out = home.appendingPathComponent(".claude/orb/discord-inbox/\(stamp).voice.txt")
                 try? t.write(to: out, atomically: true, encoding: .utf8)

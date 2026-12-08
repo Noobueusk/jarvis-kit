@@ -52,6 +52,7 @@ Talk to Claude with ⌘J, type to it with ⌘T, and hear it answer. A 3D orb in 
 ### 🔒 Privacy of the optional features
 
 - **Wake word:** while it's on, the microphone is open (macOS shows the orange mic dot). Speech is recognised on your Mac and nothing is recorded or saved.
+- **Discord voice clips:** your last 10 voice clips and their transcripts are kept in `~/.claude/orb/discord-voice-recent/` (the last 5 unclear ones in `discord-voice-failed/`), and Whisper logs what it heard to `~/.claude/orb/whisper/server.log`. These are only for checking misheard words. They stay on your Mac, and you can delete them any time.
 - **Cache cleanup:** only empties `~/Library/Caches` and `~/Library/Logs`, which apps rebuild on their own. It never touches your documents, downloads, photos or the Trash. Monthly auto-cleanup is off until you switch it on, and it waits until you've stepped away from the Mac.
 - **Camera (gestures, welcome-back):** the camera runs only while the HUD is open with gestures on, or while you're away with the greeting on. Frames are analysed on your Mac and never saved. It only detects *a* face, it doesn't identify anyone.
 - **Weather** comes from wttr.in, which estimates your city from your IP address.

@@ -21,9 +21,13 @@ def load(path):
     if sr != 16000 and len(a): a = np.interp(np.arange(0, len(a), sr / 16000.0), np.arange(len(a)), a).astype(np.float32)
     return a
 def transcribe(path):
+    name = path
     segs, _ = model.transcribe(load(path), language="en", beam_size=5, vad_filter=True, initial_prompt=PROMPT,
                                condition_on_previous_text=False)
     # Whisper invents text on noise ("Thank you. Bye."): keep only confident speech
+    segs = list(segs)
+    sys.stderr.write("%s %s: %s\n" % (time.strftime("%H:%M:%S"), os.path.basename(name),
+                     [(round(s.no_speech_prob, 2), round(s.avg_logprob, 2), s.text.strip()) for s in segs])); sys.stderr.flush()
     keep = [s.text.strip() for s in segs if s.avg_logprob > -0.7 and s.no_speech_prob < 0.6]
     text = " ".join(keep).strip()
     junk = {"thank you", "thanks for watching", "bye", "you", "thank you bye", "thanks"}
