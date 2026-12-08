@@ -9,7 +9,7 @@
 Config: ~/.claude/orb/discord/config.json  {"token": "..."}   (chmod 600, never printed)
 Commands in DM:  !ping  (is Jarvis online)
 """
-import asyncio, collections, json, os, re, threading, time, wave
+import array, asyncio, collections, json, os, re, threading, time, wave
 import av, davey, discord
 from discord.ext import voice_recv
 import voice
@@ -109,10 +109,24 @@ def decode_opus(packets):
         except Exception: pass
     return bytes(pcm)
 
+def boost_quiet(pcm):
+    """Far from the mic, call audio can be so quiet that the silence trimmer below removes all of it.
+    Raise quiet recordings so the loudest moment sits near full scale (at most +32 dB)."""
+    a = array.array("h"); a.frombytes(pcm[: len(pcm) // 2 * 2])
+    if not a: return pcm
+    peak = max(max(a), -min(a))
+    if peak <= 0: return pcm
+    gain = min(40.0, 29000.0 / peak)
+    if gain <= 1.15: return pcm
+    a = array.array("h", (max(-32768, min(32767, int(x * gain))) for x in a))
+    log("boosted quiet call audio x%.1f" % gain)
+    return a.tobytes()
+
 async def save_utterance(packets):
     """Owner finished a sentence in the call -> WAV for the orb to transcribe and send to Claude."""
     if os.path.exists(os.path.join(D, "killed")): return
     pcm = await asyncio.to_thread(decode_opus, packets)
+    pcm = await asyncio.to_thread(boost_quiet, pcm)
     stamp = "call-%d" % (time.time() * 1000)
     tmp = os.path.join(VOICE_IN, stamp + ".raw.tmp")
     with wave.open(tmp, "wb") as w:
@@ -192,8 +206,17 @@ async def outbox_loop():
                 text = open(path, encoding="utf-8").read().strip()
                 os.remove(path)
                 if not text or not owner: continue
-                if name.startswith("reply-call-"):          # couldn't make out a call sentence: stay quiet
-                    drop_call_marker(); continue
+                if name.startswith("reply-call-"):          # couldn't make out a call sentence
+                    drop_call_marker()
+                    # a real sentence (not a cough or a click): say so, so you're not left waiting
+                    clip = os.path.join(D, "discord-voice-failed", name[len("reply-"):-len(".txt")] + ".wav")
+                    try:
+                        with wave.open(clip) as w: secs = w.getnframes() / float(w.getframerate())
+                    except Exception: secs = 0
+                    if secs >= 1.2 and vc and vc.is_connected():
+                        log("couldn't make out %.1fs of call speech, asked to repeat" % secs)
+                        client.loop.create_task(speak_in_call("Sorry sir, I didn't catch that. Could you say it again?"))
+                    continue
                 if name.startswith("reply") and waiting:
                     msg = waiting.popleft()
                     if msg is CALL:                            # answer the call out loud

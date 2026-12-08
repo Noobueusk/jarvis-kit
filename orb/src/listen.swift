@@ -175,31 +175,49 @@ final class Listener {
               let rec = recognizer, rec.isAvailable else { return }
         let url = dir.appendingPathComponent(first)
         transcribing = true
-        let req = SFSpeechURLRecognitionRequest(url: url)
-        req.shouldReportPartialResults = false
-        if rec.supportsOnDeviceRecognition { req.requiresOnDeviceRecognition = true }
         var finished = false
         func finish(_ text: String?) {
             if finished { return }; finished = true
-            try? fm.removeItem(at: url)
             let stamp = (first as NSString).deletingPathExtension
             self.log("transcribed \(first): \(text?.count ?? -1) chars")
             if let t = text?.trimmingCharacters(in: .whitespacesAndNewlines), !t.isEmpty {
+                try? fm.removeItem(at: url)
                 let out = home.appendingPathComponent(".claude/orb/discord-inbox/\(stamp).voice.txt")
                 try? t.write(to: out, atomically: true, encoding: .utf8)
             } else {
+                // keep the last few clips that failed, so a bad call can be diagnosed later
+                let failed = home.appendingPathComponent(".claude/orb/discord-voice-failed")
+                try? fm.createDirectory(at: failed, withIntermediateDirectories: true)
+                try? fm.moveItem(at: url, to: failed.appendingPathComponent(first))
+                let old = ((try? fm.contentsOfDirectory(atPath: failed.path)) ?? []).sorted()
+                for f in old.dropLast(5) { try? fm.removeItem(at: failed.appendingPathComponent(f)) }
                 let out = home.appendingPathComponent(".claude/orb/discord-outbox/reply-\(stamp).txt")
-                try? "I couldn't make out that voice message, sir. Could you try again?".write(to: out, atomically: true, encoding: .utf8)
+                try? "I couldn't make out that, sir. The audio came through too faint or broken up. Could you say it again, or type it?".write(to: out, atomically: true, encoding: .utf8)
             }
             transcribing = false
         }
-        rec.recognitionTask(with: req) { result, error in
-            DispatchQueue.main.async {
-                if let r = result, r.isFinal { finish(r.bestTranscription.formattedString) }
-                else if let e = error { self.log("recognition error: \(e.localizedDescription)"); finish(result?.bestTranscription.formattedString) }
+        // 1st pass on-device (private); if that hears nothing, 2nd pass with Apple's online recogniser,
+        // which copes much better with quiet, distant or choppy call audio.
+        func pass(onDevice: Bool) {
+            let req = SFSpeechURLRecognitionRequest(url: url)
+            req.shouldReportPartialResults = false
+            req.requiresOnDeviceRecognition = onDevice
+            var done = false
+            let next: (String?) -> Void = { text in
+                if done { return }; done = true
+                let empty = (text ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                if empty && onDevice { self.log("on-device heard nothing in \(first), retrying online"); pass(onDevice: false) }
+                else { finish(text) }
             }
+            rec.recognitionTask(with: req) { result, error in
+                DispatchQueue.main.async {
+                    if let r = result, r.isFinal { next(r.bestTranscription.formattedString) }
+                    else if let e = error { self.log("recognition error: \(e.localizedDescription)"); next(result?.bestTranscription.formattedString) }
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 45) { next(nil) }   // never get stuck
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 60) { finish(nil) }   // never get stuck
+        pass(onDevice: rec.supportsOnDeviceRecognition)
     }
 
     func send(_ text: String, spoken: Bool = true, marker: String = "\u{1}typed") {
