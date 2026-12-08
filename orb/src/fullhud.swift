@@ -20,6 +20,8 @@ final class FullHUD: NSObject, WKScriptMessageHandler {
     var isOpen: Bool { win != nil }
     var onSend: ((String) -> Void)?        // text box -> Claude
     var onMic: (() -> Void)?               // mic button -> ⌘J listening
+    var onAction: ((String, String) -> Void)?   // feature buttons -> main app / hud-action.sh
+    private var statusTimer: Timer?
 
     func toggle() { isOpen ? close() : open() }
 
@@ -52,7 +54,8 @@ final class FullHUD: NSObject, WKScriptMessageHandler {
         NSAnimationContext.runAnimationGroup { $0.duration = 0.35; w.animator().alphaValue = 1 }
 
         timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in self?.push() }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in self?.push() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in self?.push(); self?.pushStatus() }
+        statusTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in self?.pushStatus() }
     }
 
     /// Send the live orb state and the latest reply to the page.
@@ -66,6 +69,29 @@ final class FullHUD: NSObject, WKScriptMessageHandler {
         web.evaluateJavaScript("window.jarvisLive && window.jarvisLive(...\(args))", completionHandler: nil)
     }
 
+    /// Run hud-status.sh off the main thread and hand its JSON to the page.
+    func pushStatus() {
+        let script = dir.appendingPathComponent("hud-status.sh").path
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            let p = Process(), pipe = Pipe()
+            p.executableURL = URL(fileURLWithPath: "/bin/sh"); p.arguments = [script]; p.standardOutput = pipe
+            guard (try? p.run()) != nil else { return }
+            let data = pipe.fileHandleForReading.readDataToEndOfFile(); p.waitUntilExit()
+            guard let json = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines), json.hasPrefix("{") else { return }
+            DispatchQueue.main.async { self?.web?.evaluateJavaScript("window.jarvisStatus && window.jarvisStatus(\(json))", completionHandler: nil) }
+        }
+    }
+
+    /// Run a HUD action script in the background, then refresh the status.
+    func runAction(_ action: String, _ value: String) {
+        let script = dir.appendingPathComponent("hud-action.sh").path
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let p = Process(); p.executableURL = URL(fileURLWithPath: "/bin/sh"); p.arguments = [script, action, value]
+            try? p.run(); p.waitUntilExit()
+            DispatchQueue.main.async { self?.pushStatus() }
+        }
+    }
+
     /// Live speech from ⌘J / the mic button (nil when listening stops).
     func listening(_ text: String?) {
         guard let web else { return }
@@ -75,6 +101,7 @@ final class FullHUD: NSObject, WKScriptMessageHandler {
 
     func close() {
         timer?.invalidate(); timer = nil
+        statusTimer?.invalidate(); statusTimer = nil
         guard let w = win else { return }
         win = nil
         NSAnimationContext.runAnimationGroup({ $0.duration = 0.25; w.animator().alphaValue = 0 }) { [weak self] in
@@ -89,5 +116,9 @@ final class FullHUD: NSObject, WKScriptMessageHandler {
         guard let d = m.body as? [String: Any] else { return }
         if let t = d["send"] as? String, !t.trimmingCharacters(in: .whitespaces).isEmpty { onSend?(t) }
         if d["mic"] != nil { onMic?() }
+        if let a = d["action"] as? String {
+            let v = (d["value"] as? String) ?? ""
+            if let onAction { onAction(a, v) } else { runAction(a, v) }
+        }
     }
 }

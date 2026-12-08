@@ -25,7 +25,8 @@ Talk to Claude with ⌘J, type to it with ⌘T, and hear it answer. A 3D orb in 
 |---|---|
 | 🔵 **3D holographic orb** | A SceneKit energy sphere with orbit rings and plasma veins. Its colour changes with Claude's state: working, using tools, waiting for you, or replying. |
 | 🖐️ **Grab it** | Drag to spin it in 3D. ⌥-drag to move it anywhere. Scroll or pinch to resize it. ⌥-double-click to reset it. |
-| 🖥️ **Full-screen HUD** | Double-click the orb for a cinematic full-screen J.A.R.V.I.S. display. It has a live status line, a replies panel, a text box and a mic button. |
+| 🖥️ **Full-screen 3D HUD** | Double-click the orb for a cinematic J.A.R.V.I.S. display: a 3D orb in gyroscope rings over a glowing holographic floor, with a camera that tilts as you move the mouse. It has a live status line, a replies panel, a text box and a mic button. |
+| 🎛️ **HUD control deck** | Every feature in one place. **Systems**: live CPU, memory, battery, and the state of the voice, Discord bot and orb. **Voice**: mute, pick a voice, switch the AI effect, test it. **Orb**: show or hide it, choose when the reply panel opens, switch to a dark filming wallpaper. **Discord**: leave the call, restart the bot. **Tools**: talk, type, text a reply to your phone, plus a shortcut cheat sheet. A hold-to-engage killswitch sits at the bottom. |
 | 🔘 **Menu bar icon** | A small orb in your menu bar. Use it to hide or show the orb, or to open the HUD. |
 | 🎙️ **⌘J voice commands** | Press ⌘J and speak. Speech is transcribed on your Mac and sent to Claude automatically. You don't need to open the window. |
 | ⌨️ **⌘T quick text** | A floating text box that sends straight to Claude from any app. |
@@ -134,7 +135,7 @@ You can also say **"kill switch"** after ⌘J.
 
 **Orb controls:** drag to spin · ⌥-drag or drag the label to move · scroll or pinch to resize · double-click for the HUD · ⌥-double-click to reset.
 
-**Full-screen HUD:** type in the box at the bottom and press **Enter**, or click 🎙 to talk. Your messages and Claude's replies appear in the panel on the right. Scripts can toggle it too: `touch ~/.claude/orb/open-hud`, which is handy for screen recordings.
+**Full-screen HUD:** type in the box at the bottom and press **Enter**, or click 🎙 to talk. Your messages and Claude's replies appear in the panel on the right, and the control deck on the left runs every other feature. Scripts can toggle it too: `touch ~/.claude/orb/open-hud`, which is handy for screen recordings.
 
 ---
 

@@ -472,6 +472,18 @@ final class App: NSObject, NSApplicationDelegate {
             else { self?.listener.send(t, spoken: false) }
         }
         fullHUD.onMic = { [weak self] in self?.listener.pressed(1) }
+        fullHUD.onAction = { [weak self] a, v in
+            guard let self else { return }
+            switch a {
+            case "killswitch": self.fullHUD.close(); self.listener.engageKillswitch()
+            case "replyclose": self.replyBox.close()
+            case "type": self.fullHUD.close(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { self.textBox.open() }
+            case "orb":
+                if (v == "hide") != (self.orbMenu?.isHidden ?? false) { self.orbMenu?.toggleOrb() }
+                self.fullHUD.pushStatus()
+            default: self.fullHUD.runAction(a, v)
+            }
+        }
         orb.onMoved = { o in try? "\(Int(o.x)) \(Int(o.y))".write(to: posURL, atomically: true, encoding: .utf8) }
         // only grab the mouse while it is over the orb itself, so the corner stays click-through
         Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak self] _ in
