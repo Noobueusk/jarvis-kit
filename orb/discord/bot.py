@@ -111,6 +111,26 @@ def decode_opus(packets):
         except Exception: pass
     return bytes(pcm)
 
+_last_ack = [0.0]
+def claude_busy():
+    """True while Claude is in the middle of a task (state written by the orb hooks)."""
+    try: st = open(os.path.join(D, "state")).read().strip()
+    except OSError: return False
+    try: fresh = time.time() - os.path.getmtime(os.path.join(D, "state")) < 1800
+    except OSError: fresh = False
+    return fresh and st in ("working", "tool", "computer")
+
+async def busy_ack(msg=None):
+    """Tell the owner right away that the message arrived, if Claude is busy and the answer will take a while."""
+    if not claude_busy() or time.time() - _last_ack[0] < 90: return
+    _last_ack[0] = time.time()
+    line = "Got it, sir. I'm just finishing something, I'll answer you in a moment."
+    log("busy: acknowledged the owner")
+    if vc and vc.is_connected(): client.loop.create_task(speak_in_call(line))
+    elif msg is not None:
+        try: await msg.reply("⏳ " + line, mention_author=False)
+        except discord.HTTPException: pass
+
 def boost_quiet(pcm):
     """Far from the mic, call audio can be so quiet that the silence trimmer below removes all of it.
     Raise quiet recordings so the loudest moment sits near full scale (at most +32 dB)."""
@@ -141,6 +161,7 @@ async def save_utterance(packets):
         waiting.append(CALL)
         os.replace(part, os.path.join(VOICE_IN, stamp + ".wav"))
         log("queued %.1fs of call speech" % (len(pcm) / 96000))
+        await busy_ack()
     finally:
         try: os.remove(tmp)
         except OSError: pass
@@ -315,6 +336,7 @@ async def on_message(msg: discord.Message):
         try: await msg.add_reaction("⏳")
         except discord.HTTPException: pass
         log("queued a voice message from owner (%s)" % ("DM" if is_dm else "server"))
+        await busy_ack(msg)
         return
     if not is_dm and client.user not in msg.mentions and not NAME.search(msg.content):
         return                                        # in servers: only when he hears "jarvis"
@@ -347,5 +369,6 @@ async def on_message(msg: discord.Message):
     try: await msg.add_reaction("⏳")
     except discord.HTTPException: pass
     log("queued a message from owner (%s, %d chars)" % ("DM" if is_dm else "server", len(text)))
+    await busy_ack(msg)
 
 client.run(cfg["token"], log_handler=None)

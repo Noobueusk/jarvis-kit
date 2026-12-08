@@ -28,10 +28,11 @@ def transcribe(path):
     segs = list(segs)
     sys.stderr.write("%s %s: %s\n" % (time.strftime("%H:%M:%S"), os.path.basename(name),
                      [(round(s.no_speech_prob, 2), round(s.avg_logprob, 2), s.text.strip()) for s in segs])); sys.stderr.flush()
-    keep = [s.text.strip() for s in segs if s.avg_logprob > -0.7 and s.no_speech_prob < 0.6]
+    keep = [s.text.strip() for s in segs if s.avg_logprob > -1.1 and s.no_speech_prob < 0.6]
     text = " ".join(keep).strip()
-    junk = {"thank you", "thanks for watching", "bye", "you", "thank you bye", "thanks"}
-    return "" if text.lower().strip(" .!?,").replace(".", "").replace(",", "") in junk else text
+    junk = {"thank you", "thanks for watching", "bye", "you", "thank you bye", "thanks", "thank you for watching",
+            "i dont know what im talking about thank you bye"}
+    return "" if "".join(ch for ch in text.lower() if ch.isalnum() or ch == " ").strip() in junk else text
 last = time.time()
 def idle_exit():
     while True:

@@ -145,6 +145,7 @@ final class Listener {
 
     /// Discord bridge: the Jarvis bot drops messages from the owner into ~/.claude/orb/discord-inbox/.
     /// One at a time: the next one goes only after the previous message reached Claude.
+    var inboxRetries: [String: Int] = [:]
     func checkDiscordInbox() {
         let fm = FileManager.default, home = fm.homeDirectoryForCurrentUser
         let dir = home.appendingPathComponent(".claude/orb/discord-inbox")
@@ -161,7 +162,14 @@ final class Listener {
         log("discord inbox -> Claude: \(first)")
         let voice = first.hasSuffix(".voice.txt")
         send((voice ? "[via Discord voice message] " : "[via Discord] ") + text, spoken: false,
-             marker: voice ? "\u{1}discord-voice" : "\u{1}discord")
+             marker: voice ? "\u{1}discord-voice" : "\u{1}discord", onFail: { [weak self] in
+            // delivery failed: put it back at the front of the queue and try again shortly (up to 3 times)
+            let n = (self?.inboxRetries[first] ?? 0) + 1
+            self?.inboxRetries[first] = n
+            try? fm.removeItem(at: pending)
+            if n <= 3 { try? text.write(to: url, atomically: true, encoding: .utf8); self?.log("requeued \(first) (try \(n + 1))") }
+            else { self?.log("gave up on \(first) after 4 tries") }
+        })
     }
 
     /// Discord voice messages: the bot converts them to WAV in ~/.claude/orb/discord-voice-in/;
@@ -255,7 +263,7 @@ final class Listener {
         }
     }
 
-    func send(_ text: String, spoken: Bool = true, marker: String = "\u{1}typed") {
+    func send(_ text: String, spoken: Bool = true, marker: String = "\u{1}typed", onFail: (() -> Void)? = nil) {
         // tag this message as spoken so Claude answers it out loud;
         // the UserPromptSubmit hook deletes the tag when the message arrives
         let tag = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".claude/orb/voice-pending")
@@ -278,7 +286,7 @@ final class Listener {
         // background only: fill Claude's message box and press Send through accessibility.
         // Never switches apps or Spaces.
         let pid = claude.processIdentifier
-        attempt(pid: pid, text: text, tries: 3, arrived: arrived, done: restoreClipboard)
+        attempt(pid: pid, text: text, tries: 3, arrived: arrived, done: restoreClipboard, failed: onFail)
     }
 
     func log(_ line: String) {
@@ -296,7 +304,7 @@ final class Listener {
     ///  - while Claude is busy (Send shows as Stop) it waits up to 5 minutes and sends when Claude is free,
     ///  - on failure leaves the message on the clipboard so it can be pasted by hand.
     /// `tries` is kept for call compatibility; it is no longer used.
-    func attempt(pid: pid_t, text: String, tries: Int, arrived: @escaping () -> Bool, done: @escaping () -> Void) {
+    func attempt(pid: pid_t, text: String, tries: Int, arrived: @escaping () -> Bool, done: @escaping () -> Void, failed: (() -> Void)? = nil) {
         let t0 = Date()
         var wins = axWindowsAllSpaces(pid: pid)
         var typed = axFill(wins, text: text)
@@ -334,6 +342,7 @@ final class Listener {
             log("FAILED after \(Int(limit))s windows=\(wins.count) typed=\(typed) pressed=\(pressed) busy=\(sawBusy) buttons=[\(buttonLabels())]")
             // keep the message on the clipboard (don't call done(), which restores the old clipboard)
             app?.flash(typed ? "IN CLAUDE BOX - PRESS SEND" : "COPIED - PASTE IN CLAUDE")
+            failed?()
         }
         tick()
     }
