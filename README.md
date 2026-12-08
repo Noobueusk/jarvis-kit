@@ -17,6 +17,14 @@ Talk to Claude with ⌘J, type to it with ⌘T, and hear it answer. A 3D orb in 
 
 </div>
 
+### In 30 seconds
+
+- 🎙️ **Talk to Claude** with ⌘J and hear it answer in a natural offline voice
+- 🖥️ **Full-screen Iron Man-style HUD** with live system gauges, themes and widgets
+- 📱 **Call Jarvis from your phone** on Discord, even with your Mac's lid closed
+- ⚡ **Instant replies:** Claude Haiku answers in about 2 seconds while Claude Opus does the real work
+- 🩺 **Says what's wrong:** *"Jarvis, self test"* checks every part and tells you what to fix
+
 ---
 
 ## ✨ Features
@@ -38,7 +46,12 @@ Talk to Claude with ⌘J, type to it with ⌘T, and hear it answer. A 3D orb in 
 | 👋 **Welcome-back greeting** | Optional, camera. When you've been away for 5+ minutes and sit back down, Jarvis welcomes you back. |
 | 📊 **System vitals** | Six animated 3D gauges in the HUD: CPU, memory, thermal state, battery, network speed and storage. Warns you when storage runs low, clears app caches in one click (or by saying *"clean up storage"*), and can do it automatically once a month. Ask *"system status"* for a spoken report. |
 | 🗣️ **Spoken summaries** | When Jarvis talks, on your Mac, in Discord calls or in voice notes, he says a short summary: the headline, what it covers and any question for you. The full reply stays on screen, and in a call it's sent to your DMs. Switch to full replies in the HUD's VOICE tab. |
-| 🎧 **Whisper voice recognition** | Optional. Local Whisper (free, open source) transcribes your Discord voice notes and call speech. It's far better than Apple's recogniser with accents and poor call audio. Install with `sh ~/.claude/orb/whisper/install-whisper.sh` (~500 MB). It runs only on your Mac, and Apple's recogniser is the fallback. |
+| 🎧 **Whisper voice recognition** | Optional. Local Whisper (free, open source) transcribes your Discord voice notes and call speech. It's far better than Apple's recogniser with accents and poor call audio. Install with `./install.sh --whisper` or `sh ~/.claude/orb/whisper/install-whisper.sh` (~500 MB). It runs only on your Mac, and Apple's recogniser is the fallback. |
+| ⚡ **Instant acknowledgments** | When you message Jarvis on Discord, Claude Haiku replies within about 2 seconds ("Right away, sir, checking your storage now"), spoken aloud in a call, while the main Claude session works on the full answer. It never answers on its own, so it can't get facts wrong. It uses the Claude Code tool bundled with the Claude app: no API key needed. |
+| 💤 **Lid-closed mode** | With the lid shut or the screen locked, the Claude app can't be typed into, so Jarvis answers Discord messages with a hidden background Claude session instead. It keeps one ongoing conversation, so follow-ups like "yes, do it" work, and it still asks before anything irreversible. |
+| ☕ **Keep awake** | *"Keep awake"*, *"stay awake for 2 hours"*, *"let it sleep"*, or the switch in the HUD. The HUD also shows whether the Mac stays awake with the lid closed. |
+| 🩺 **Self-test** | Say *"self test"* or *"run diagnostics"*, or press **RUN SELF-TEST** in the HUD. Jarvis checks the orb, Claude app, hooks, voice, Whisper, Discord bot, message delivery, quick replies, storage and killswitch, then tells you what needs fixing. Terminal: `python3 ~/.claude/orb/selftest.py`. |
+| 🎨 **Custom Claude icon** | Give the Claude app your own icon: `~/.claude/orb/bin/appicon make picture.png ~/.claude/orb/icon/claude-icon.png` then `~/.claude/orb/bin/appicon set ~/.claude/orb/icon/claude-icon.png`. Jarvis puts it back after Claude updates. `appicon reset` restores the original. |
 | 🔘 **Menu bar icon** | A small orb in your menu bar. Use it to hide or show the orb, or to open the HUD. |
 | 🎙️ **⌘J voice commands** | Press ⌘J and speak. Speech is transcribed on your Mac and sent to Claude automatically. You don't need to open the window. |
 | ⌨️ **⌘T quick text** | A floating text box that sends straight to Claude from any app. |
@@ -57,6 +70,8 @@ Talk to Claude with ⌘J, type to it with ⌘T, and hear it answer. A 3D orb in 
 - **Camera (gestures, welcome-back):** the camera runs only while the HUD is open with gestures on, or while you're away with the greeting on. Frames are analysed on your Mac and never saved. It only detects *a* face, it doesn't identify anyone.
 - **Weather** comes from wttr.in, which estimates your city from your IP address.
 - **"What's on my screen"** saves a screenshot in `~/.claude/orb/screens` (the last 5 are kept) and gives Claude its path.
+- **Instant acknowledgments and lid-closed mode** run Claude Code on your Mac with your own Claude account, so they count towards your plan's usage (an acknowledgment is tiny). The background session can use tools on your Mac in auto permission mode; it's told your remote safety rules and asks before deleting, installing, paying or messaging anyone. Create `~/.claude/orb/quick-off` to switch acknowledgments to stock lines.
+- **Keep awake** only runs macOS's own `caffeinate`, and stops when you turn it off or the timer ends.
 - Everything is **off by default** except the voice-reactive orb, themes and widgets. Turn things on in the HUD's **AUTO** and **TODAY** tabs.
 
 You can also script any voice command: `echo "filming mode" > ~/.claude/orb/jarvis-cmd`.
@@ -115,6 +130,7 @@ The installer then:
 | `--no-launch` | Install without starting the orb |
 | `--yes` | Answer yes to every question |
 | `--discord` | Also install the optional Discord bot ([setup guide](docs/DISCORD.md)) |
+| `--whisper` | Also install Whisper speech recognition (~500 MB) |
 
 ---
 
@@ -193,6 +209,8 @@ If you change the Swift source in `~/.claude/orb/src`, rebuild with:
 ---
 
 ## 🧰 Troubleshooting
+
+**First step for anything:** say *"Jarvis, self test"* or run `python3 ~/.claude/orb/selftest.py`. It lists every part with ✅ / ❌ and what to do.
 
 <details>
 <summary><b>⌘J / ⌘T messages don't send</b></summary>

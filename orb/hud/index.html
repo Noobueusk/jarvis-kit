@@ -330,6 +330,11 @@
       <div class="row"><span>LAST CLEANUP</span><span class="val" id="v-clean">--</span></div>
       <div class="btn" data-a="cleanup">🧹 CLEAR CACHES</div>
       <div class="row"><span>MONTHLY AUTO-CLEANUP</span><div class="sw" data-sw="autoclean"></div></div>
+      <div class="lbl">POWER</div>
+      <div class="row"><span>KEEP MAC AWAKE</span><div class="sw" data-sw="awake"></div></div>
+      <div class="row"><span>AWAKE FOR</span><span class="val" id="v-awake">--</span></div>
+      <div class="row"><span>LID CLOSED</span><span class="val" id="v-lid">--</span></div>
+      <div class="btn" data-a="selftest">🩺 RUN SELF-TEST</div>
       <div class="row"><span>UPTIME</span><span class="val" id="v-up">--</span></div>
       <div class="row"><span><i class="dot" id="d-voice"></i>VOICE</span><span class="val" id="v-voice">--</span></div>
       <div class="row"><span><i class="dot" id="d-eng"></i>VOICE ENGINE</span><span class="val" id="v-eng">--</span></div>
@@ -861,7 +866,7 @@ document.querySelectorAll(".tab").forEach(t => t.onclick = () => {
   document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x === t));
   document.querySelectorAll(".pane").forEach(p => p.classList.toggle("on", p.id === "p-" + t.dataset.t));
 });
-const LABEL = { briefnow: "BRIEFING", screen: "LOOKING AT YOUR SCREEN", testvoice: "TESTING VOICE", stopvoice: "VOICE STOPPED", voiceconf: "OPENING VOICE SETTINGS", replyclose: "REPLY PANEL CLOSED",
+const LABEL = { selftest: "RUNNING SELF-TEST", briefnow: "BRIEFING", screen: "LOOKING AT YOUR SCREEN", testvoice: "TESTING VOICE", stopvoice: "VOICE STOPPED", voiceconf: "OPENING VOICE SETTINGS", replyclose: "REPLY PANEL CLOSED",
   leavecall: "LEAVING VOICE CALL", botrestart: "RESTARTING DISCORD BOT", botstop: "DISCORD BOT STOPPED", claude: "OPENING CLAUDE",
   github: "OPENING THE KIT", cleanup: "CLEARING CACHES", folder: "OPENING FOLDER", textme: "SENT TO YOUR PHONE", type: "OPENING TEXT BOX", talk: "LISTENING" };
 document.querySelectorAll("[data-a]").forEach(b => b.onclick = () => {
@@ -876,7 +881,7 @@ document.querySelectorAll("[data-sw]").forEach(sw => sw.onclick = () => {
   act(k, on ? "on" : "off");
   toast({ wake: on ? `SAY "${NM().toUpperCase()}" ANY TIME` : "WAKE WORD OFF", gestures: on ? "GESTURES ON · CAMERA ACTIVE IN HUD" : "GESTURES OFF",
     presence: on ? "WELCOME-BACK GREETING ON" : "GREETING OFF", startup: on ? "STARTUP SEQUENCE ON" : "STARTUP SEQUENCE OFF", briefing: on ? "DAILY BRIEFING ON" : "DAILY BRIEFING OFF",
-    mute: on ? NMU() + " MUTED" : NMU() + " UNMUTED", kfx: on ? "AI EFFECT ON" : "AI EFFECT OFF", orbpin: on ? "ORB ALWAYS ON" : "ORB ONLY WHILE WORKING", autoclean: on ? "MONTHLY CLEANUP ON" : "MONTHLY CLEANUP OFF" }[k]);
+    mute: on ? NMU() + " MUTED" : NMU() + " UNMUTED", kfx: on ? "AI EFFECT ON" : "AI EFFECT OFF", orbpin: on ? "ORB ALWAYS ON" : "ORB ONLY WHILE WORKING", autoclean: on ? "MONTHLY CLEANUP ON" : "MONTHLY CLEANUP OFF", awake: on ? "MAC WILL STAY AWAKE" : "MAC CAN SLEEP AGAIN" }[k]);
 });
 document.querySelectorAll("[data-seg]").forEach(seg => seg.querySelectorAll("span").forEach(sp => sp.onclick = () => {
   seg.querySelectorAll("span").forEach(x => x.classList.toggle("on", x === sp));
@@ -1021,6 +1026,9 @@ function renderVitals(s) {
   if (s.lowDisk && !lowWarned) { lowWarned = true; setTimeout(() => toast("⚠ STORAGE LOW · " + fmtB(s.diskFree) + " LEFT"), 1500); }
   setVal("v-cache", s.caches ? fmtB(s.caches) : "~0 MB");
   const lc = (s.lastClean || "").split("|");
+  const left = s.awakeUntil ? Math.max(0, Math.round((s.awakeUntil * 1000 - Date.now()) / 60000)) : 0;
+  setVal("v-awake", !s.awake ? "OFF" : s.awakeUntil ? (left >= 60 ? Math.floor(left / 60) + "H " + (left % 60) + "M" : left + " MIN") + " LEFT" : "UNTIL TURNED OFF", s.awake ? "" : "off");
+  setVal("v-lid", s.lidAwake ? "STAYS AWAKE" : "SLEEPS", s.lidAwake ? "" : "off");
   setVal("v-clean", lc[0] ? lc[0] + (lc[1] ? " · " + fmtB(+lc[1]) : "") : "NEVER", lc[0] ? "" : "off");
 }
 
@@ -1038,7 +1046,7 @@ window.jarvisStatus = (s) => {
   }
   setDot("d-orb", !s.orbHidden); setVal("v-orb", s.orbHidden ? "HIDDEN" : s.orbPinned ? "ALWAYS ON" : "WHEN WORKING", s.orbHidden ? "off" : "");
   setDot("d-per", s.persona); setVal("v-per", s.persona ? T.acro : "DEFAULT", s.persona ? "" : "off");
-  const sw = { mute: s.muted, kfx: s.kfx === "on", orbpin: s.orbPinned, wake: s.wake, gestures: s.gestures, presence: s.presence, startup: s.startup, briefing: s.briefing, autoclean: s.autoclean };
+  const sw = { mute: s.muted, kfx: s.kfx === "on", orbpin: s.orbPinned, wake: s.wake, gestures: s.gestures, presence: s.presence, startup: s.startup, briefing: s.briefing, autoclean: s.autoclean, awake: s.awake };
   renderLive(s);
   document.querySelectorAll("[data-sw]").forEach(e => e.classList.toggle("on", !!sw[e.dataset.sw]));
   const seg = { spoken: s.spoken || "summary", speak: s.speak, show: s.show, orb: s.orbHidden ? "hide" : "show", wallpaper: s.darkWp ? "dark" : "normal" };

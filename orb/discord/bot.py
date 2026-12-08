@@ -15,6 +15,7 @@ from discord.ext import voice_recv
 import voice
 sys.path.insert(0, os.path.expanduser("~/.claude/orb"))
 from summary import spoken
+import quick, headless
 
 D = os.path.expanduser("~/.claude/orb")
 INBOX, OUTBOX = os.path.join(D, "discord-inbox"), os.path.join(D, "discord-outbox")
@@ -111,25 +112,63 @@ def decode_opus(packets):
         except Exception: pass
     return bytes(pcm)
 
-_last_ack = [0.0]
-def claude_busy():
-    """True while Claude is in the middle of a task (state written by the orb hooks)."""
-    try: st = open(os.path.join(D, "state")).read().strip()
-    except OSError: return False
-    try: fresh = time.time() - os.path.getmtime(os.path.join(D, "state")) < 1800
-    except OSError: fresh = False
-    return fresh and st in ("working", "tool", "computer")
+voice_msgs = {}                        # voice-message stamp -> Discord message, for the quick acknowledgment
+RECENT = os.path.join(D, "discord-voice-recent")
 
-async def busy_ack(msg=None):
-    """Tell the owner right away that the message arrived, if Claude is busy and the answer will take a while."""
-    if not claude_busy() or time.time() - _last_ack[0] < 90: return
-    _last_ack[0] = time.time()
-    line = "Got it, sir. I'm just finishing something, I'll answer you in a moment."
-    log("busy: acknowledged the owner")
-    if vc and vc.is_connected(): client.loop.create_task(speak_in_call(line))
-    elif msg is not None:
-        try: await msg.reply("⏳ " + line, mention_author=False)
-        except discord.HTTPException: pass
+async def quick_ack(target, text):
+    """Say something within a few seconds (Claude Haiku), while the main session works on the real answer."""
+    line = await asyncio.to_thread(quick.ack, text)
+    if target not in waiting: return                   # the full answer already arrived
+    log("quick ack: %s" % line)
+    if target is CALL or (vc and vc.is_connected()):
+        if vc and vc.is_connected(): client.loop.create_task(speak_in_call(line))
+        if target is CALL: return
+    try: await target.reply(line, mention_author=False)
+    except discord.HTTPException: pass
+
+HEADLESS = os.path.join(D, "discord-headless")
+
+async def headless_loop():
+    """Lid closed: the orb can't reach the Claude app, so answer with a hidden Opus session, one message at a time."""
+    await client.wait_until_ready()
+    os.makedirs(HEADLESS, exist_ok=True)
+    while not client.is_closed():
+        try:
+            for name in sorted(f for f in os.listdir(HEADLESS) if f.endswith(".txt")):
+                path = os.path.join(HEADLESS, name)
+                text = open(path, encoding="utf-8").read().strip()
+                os.remove(path)
+                if not text or os.path.exists(os.path.join(D, "killed")): continue
+                tag = "[via Discord voice message] " if name.endswith(".voice.txt") else "[via Discord] "
+                log("background session: answering %s" % name)
+                reply = await asyncio.to_thread(headless.ask, tag + text)
+                out = os.path.join(OUTBOX, "reply-hl-" + name)
+                open(out + ".tmp", "w", encoding="utf-8").write(reply)
+                os.replace(out + ".tmp", out)
+                log("background session: replied (%d chars)" % len(reply))
+        except Exception as e:
+            log("background session error: %r" % e)
+        await asyncio.sleep(0.5)
+
+async def transcript_loop():
+    """Voice notes and call speech are transcribed on the Mac; acknowledge each one as soon as its text exists."""
+    await client.wait_until_ready()
+    os.makedirs(RECENT, exist_ok=True)
+    seen = set(os.listdir(RECENT))
+    while not client.is_closed():
+        try:
+            for name in sorted(os.listdir(RECENT)):
+                if name in seen or not name.endswith(".txt"): continue
+                seen.add(name)
+                stamp = name[:-4]
+                text = open(os.path.join(RECENT, name), encoding="utf-8").read().strip()
+                if stamp.startswith("call-"):
+                    if CALL in waiting: client.loop.create_task(quick_ack(CALL, text))
+                elif stamp in voice_msgs:
+                    client.loop.create_task(quick_ack(voice_msgs.pop(stamp), text))
+        except Exception as e:
+            log("transcript watch error: %r" % e)
+        await asyncio.sleep(0.25)
 
 def boost_quiet(pcm):
     """Far from the mic, call audio can be so quiet that the silence trimmer below removes all of it.
@@ -161,7 +200,6 @@ async def save_utterance(packets):
         waiting.append(CALL)
         os.replace(part, os.path.join(VOICE_IN, stamp + ".wav"))
         log("queued %.1fs of call speech" % (len(pcm) / 96000))
-        await busy_ack()
     finally:
         try: os.remove(tmp)
         except OSError: pass
@@ -286,6 +324,8 @@ async def on_ready():
         if not trusted(g):
             log("leaving untrusted server"); await g.leave()
     client.loop.create_task(outbox_loop())
+    client.loop.create_task(transcript_loop())
+    client.loop.create_task(headless_loop())
     client.loop.create_task(call_loop())
     if os.path.exists(IN_CALL) and (ch := owner_voice_channel()):   # was in a call before a restart: go back
         try:
@@ -332,11 +372,10 @@ async def on_message(msg: discord.Message):
         finally:
             try: os.remove(src)
             except OSError: pass
-        waiting.append(msg)
+        waiting.append(msg); voice_msgs[stamp] = msg
         try: await msg.add_reaction("⏳")
         except discord.HTTPException: pass
         log("queued a voice message from owner (%s)" % ("DM" if is_dm else "server"))
-        await busy_ack(msg)
         return
     if not is_dm and client.user not in msg.mentions and not NAME.search(msg.content):
         return                                        # in servers: only when he hears "jarvis"
@@ -369,6 +408,6 @@ async def on_message(msg: discord.Message):
     try: await msg.add_reaction("⏳")
     except discord.HTTPException: pass
     log("queued a message from owner (%s, %d chars)" % ("DM" if is_dm else "server", len(text)))
-    await busy_ack(msg)
+    client.loop.create_task(quick_ack(msg, text))
 
 client.run(cfg["token"], log_handler=None)

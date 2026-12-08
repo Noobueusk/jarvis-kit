@@ -179,8 +179,24 @@ enum Commands {
         // briefing
         if t == "good morning" || has("briefing") || has("brief me") { Briefing.shared.run(app, greeting: t == "good morning"); return true }
 
+        // keep awake (caffeinate): "keep awake", "stay awake for 2 hours", "don't sleep for 30 minutes", "let it sleep"
+        if ["stop keeping awake", "stop staying awake", "let the mac sleep", "let my mac sleep", "let it sleep", "allow sleep", "can sleep now", "keep awake off", "turn off keep awake", "stop caffeinate"].contains(where: has) {
+            hudAction("awake", "off"); jarvisSay("Very well, sir. Normal sleep settings restored."); return true
+        }
+        if ["keep awake", "stay awake", "keep the mac awake", "keep my mac awake", "keep it awake", "don't sleep", "dont sleep", "do not sleep", "no sleep", "caffeinate"].contains(where: has) {
+            if let m = awakeMinutes(t) {
+                hudAction("awake", String(m))
+                jarvisSay("Staying awake for \(m % 60 == 0 ? "\(m / 60) hour\(m == 60 ? "" : "s")" : "\(m) minutes"), sir.")
+            } else { hudAction("awake", "on"); jarvisSay("Understood, sir. I'll keep the Mac awake until you say otherwise.") }
+            return true
+        }
+
+        // self-test: checks every Jarvis part and says what's broken
+        if ["self test", "self-test", "selftest", "diagnostics", "run diagnostics", "check yourself", "are you working"].contains(where: has) {
+            jarvisSay("Running diagnostics, sir."); hudAction("selftest"); return true
+        }
         // system vitals
-        if ["system status", "systems status", "status report", "how's my mac", "hows my mac", "how is my mac", "vitals", "diagnostics"].contains(where: has) {
+        if ["system status", "systems status", "status report", "how's my mac", "hows my mac", "how is my mac", "vitals"].contains(where: has) {
             jarvisSay(Vitals.shared.report()); return true
         }
         if ["clean up storage", "clean up my storage", "clean my mac", "clear the cache", "clear cache", "free up space", "free up storage", "clean up space"].contains(where: has) {
@@ -192,6 +208,21 @@ enum Commands {
             || ["whats this", "what is this", "look at this", "explain this", "read this", "what am i looking at"].contains(where: { t.hasPrefix($0) })
         if screenAsk { askAboutScreen(raw, app); return true }
         return false
+    }
+
+    /// "for 2 hours", "for an hour", "for half an hour", "for 45 minutes", "for one and a half hours" -> minutes
+    static func awakeMinutes(_ t: String) -> Int? {
+        let words = ["a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
+                     "twelve": 12, "fifteen": 15, "twenty": 20, "thirty": 30, "forty": 40, "forty five": 45, "fifty": 50, "ninety": 90]
+        if t.contains("half an hour") || t.contains("half hour") { return 30 }
+        guard let r = t.range(of: #"(\d+(\.\d+)?|forty five|[a-z]+)( and a half)? (hour|hours|hr|hrs|minute|minutes|min|mins)\b"#, options: .regularExpression) else { return nil }
+        let parts = t[r].components(separatedBy: " ")
+        let unit = parts.last ?? ""
+        let numText = t[r].replacingOccurrences(of: " and a half", with: "").components(separatedBy: " ").dropLast().joined(separator: " ")
+        guard var n = Double(numText) ?? words[numText].map(Double.init) else { return nil }
+        if t[r].contains("and a half") { n += 0.5 }
+        let mins = Int((unit.hasPrefix("h") ? n * 60 : n).rounded())
+        return mins > 0 ? min(mins, 24 * 60) : nil
     }
 
     static func setTheme(_ k: String, _ app: App) {
@@ -511,6 +542,12 @@ final class Vitals {
 
     func check() {
         writeThermal()
+        // custom Claude app icon: a Claude update replaces the app and drops it, so put it back
+        let icon = orbFile("icon/claude-icon.png"), tool = orbFile("bin/appicon")
+        if FileManager.default.fileExists(atPath: icon.path), FileManager.default.isExecutableFile(atPath: tool.path),
+           !FileManager.default.fileExists(atPath: "/Applications/Claude.app/Icon\r") {
+            let p = Process(); p.executableURL = tool; p.arguments = ["ensure", icon.path]; try? p.run()
+        }
         let v = volume()
         let low = v.free < 20e9 || v.free / v.total < 0.10
         let warned = (try? String(contentsOf: orbFile("storage-warned"), encoding: .utf8))?.trimmingCharacters(in: .whitespacesAndNewlines)

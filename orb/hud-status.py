@@ -45,6 +45,11 @@ if not os.path.exists(cs) or now - os.path.getmtime(cs) > 1800:
 try: caches = int(read("caches-size", "0") or 0)
 except ValueError: caches = 0
 lastclean = read("cleanup-last")
+awake, awakeUntil = False, 0                                # keep-awake (caffeinate started by hud-action.sh awake)
+try:
+    pid, until = map(int, read("awake").split())
+    awake = "caffeinate" in run("ps", "-p", str(pid), "-o", "comm="); awakeUntil = until if awake else 0
+except ValueError: pass
 m = re.search(r"free percentage: (\d+)%", run("memory_pressure"))
 batt = run("pmset", "-g", "batt")
 bm = re.search(r"(\d+)%", batt)
@@ -74,7 +79,7 @@ print(json.dumps({
     "bot": "orb/discord/bot.py" in procs, "inCall": f("discord/in-call"), "discordSetup": f("discord/config.json"),
     "kokoro": "orb/kokoro/kserver.py" in procs, "darkWp": read("wallpaper-mode") == "dark",
     "cpu": cpu, "thermal": thermal, "netDown": down, "netUp": up_,
-    "diskTotal": dtotal, "diskFree": dfree, "lowDisk": lowdisk, "caches": caches, "lastClean": lastclean, "autoclean": f("autoclean-on"), "mem": 100 - int(m.group(1)) if m else 0,
+    "diskTotal": dtotal, "diskFree": dfree, "lowDisk": lowdisk, "caches": caches, "lastClean": lastclean, "autoclean": f("autoclean-on"), "awake": awake, "awakeUntil": awakeUntil, "lidAwake": "SleepDisabled\t\t1" in run("pmset", "-g"), "mem": 100 - int(m.group(1)) if m else 0,
     "bat": bm.group(1) if bm else "", "charging": "AC Power" in batt, "uptime": up.group(1).strip() if up else "",
     "killed": f("killed"), "persona": "jarvis" in (read("../CLAUDE.md").lower()),
     "theme": read("hud-theme", "jarvis") or "jarvis",

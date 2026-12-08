@@ -23,6 +23,7 @@ swiftc -O -sdk "$SDK" src/main.swift src/listen.swift src/axdump.swift src/axwin
   -framework SceneKit -framework Metal -framework WebKit -framework Vision -framework EventKit
 swiftc -O -sdk "$SDK" src/jvoice.swift -o bin/jvoice
 swiftc -O -sdk "$SDK" src/setwp.swift -o bin/setwp
+swiftc -O -sdk "$SDK" src/appicon.swift -o bin/appicon
 if security find-identity -v -p codesigning 2>/dev/null | grep -q "Claude Orb Signing"; then
   codesign --force --deep -s "Claude Orb Signing" ClaudeOrb.app
 else

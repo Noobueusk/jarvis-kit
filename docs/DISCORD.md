@@ -68,7 +68,7 @@ While Jarvis is thinking, your message shows ⏳. Messages wait in a queue while
 
 ## ⚠️ Good to know
 
-- **Your Mac has to be awake.** While you're on power, Jarvis keeps it awake automatically; the screen can still turn off. A closed MacBook still sleeps unless an external display is connected. To keep it awake with the lid closed, run `sudo pmset -a disablesleep 1`. Undo it with `sudo pmset -a disablesleep 0` before putting the Mac in a bag.
+- **Your Mac has to be awake.** While you're on power, Jarvis keeps it awake automatically; the screen can still turn off. A closed MacBook still sleeps unless an external display is connected. To keep it awake with the lid closed, run `sudo pmset -a disablesleep 1`. Undo it with `sudo pmset -a disablesleep 0` before putting the Mac in a bag. With the lid closed, the Claude app can't be typed into, so Jarvis answers with a hidden background Claude session instead (see **Lid-closed mode** in the README); it doesn't see your desktop chat's history.
 - **Speech is recognised on your Mac, in English (US).** Voice messages and call audio never leave your computer for transcription.
 - **Voice calls use Discord's end-to-end encryption (DAVE).** The kit pins `davey==0.1.7`, because newer versions currently fail to finish the encryption handshake.
 - **Replies take a few seconds:** transcription plus Claude's thinking time. Turning on fast mode with `/fast` in Claude helps.

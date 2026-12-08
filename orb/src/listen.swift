@@ -159,8 +159,22 @@ final class Listener {
         let text = ((try? String(contentsOf: url, encoding: .utf8)) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         try? fm.removeItem(at: url)
         guard !text.isEmpty else { return }
-        log("discord inbox -> Claude: \(first)")
         let voice = first.hasSuffix(".voice.txt")
+        // lid closed / screen locked: Claude's window can't be reached, so a hidden Opus session answers instead
+        func headless(_ why: String) {
+            let hd = home.appendingPathComponent(".claude/orb/discord-headless")
+            try? fm.createDirectory(at: hd, withIntermediateDirectories: true)
+            try? text.write(to: hd.appendingPathComponent(first), atomically: true, encoding: .utf8)
+            log("discord inbox -> background session (\(why)): \(first)")
+        }
+        if let claude = NSRunningApplication.runningApplications(withBundleIdentifier: claudeBundle).first,
+           AXIsProcessTrusted(), axWindowsAllSpaces(pid: claude.processIdentifier).isEmpty {
+            headless("no Claude window"); return
+        }
+        if NSRunningApplication.runningApplications(withBundleIdentifier: claudeBundle).isEmpty {
+            headless("Claude not open"); return
+        }
+        log("discord inbox -> Claude: \(first)")
         send((voice ? "[via Discord voice message] " : "[via Discord] ") + text, spoken: false,
              marker: voice ? "\u{1}discord-voice" : "\u{1}discord", onFail: { [weak self] in
             // delivery failed: put it back at the front of the queue and try again shortly (up to 3 times)
@@ -168,7 +182,7 @@ final class Listener {
             self?.inboxRetries[first] = n
             try? fm.removeItem(at: pending)
             if n <= 3 { try? text.write(to: url, atomically: true, encoding: .utf8); self?.log("requeued \(first) (try \(n + 1))") }
-            else { self?.log("gave up on \(first) after 4 tries") }
+            else { self?.log("gave up on \(first) after 4 tries"); headless("delivery failed") }
         })
     }
 

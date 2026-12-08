@@ -96,6 +96,15 @@ PL
     if [ "$mb" -ge 1024 ]; then amt="$(( mb / 1024 )).$(( mb % 1024 * 10 / 1024 )) gigabytes"; else amt="$mb megabytes"; fi
     [ "$2" = auto ] && msg="Monthly maintenance complete, sir. I cleared $amt of caches." || msg="Cleanup complete, sir. $amt reclaimed."
     sh "$0" say "$msg" ;;
+  awake)                                       # keep the Mac awake: on = until turned off, <minutes> = timer, off = allow sleep
+    if [ -f "$d/awake" ]; then kill "$(cut -d' ' -f1 "$d/awake")" 2>/dev/null; rm -f "$d/awake"; fi
+    case "$2" in
+      off) ;;
+      on|"") nohup /usr/bin/caffeinate -dims >/dev/null 2>&1 & echo "$! 0" > "$d/awake" ;;
+      *[!0-9]*) ;;
+      *) nohup /usr/bin/caffeinate -dims -t $(( $2 * 60 )) >/dev/null 2>&1 & echo "$! $(( $(date +%s) + $2 * 60 ))" > "$d/awake" ;;
+    esac ;;
+  selftest)  /usr/bin/python3 "$d/selftest.py" --speak > "$d/selftest-last.txt" 2>&1 ;;
   autoclean) if [ "$2" = on ]; then touch "$d/autoclean-on"; else rm -f "$d/autoclean-on"; fi ;;
 esac
 exit 0
